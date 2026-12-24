@@ -13,6 +13,7 @@ import '../engine/rules.dart';
 import '../game/app_settings.dart';
 import '../game/economy.dart';
 import '../game/game_controller.dart';
+import '../game/name_filter.dart';
 import '../game/online_link.dart';
 import '../game/seats.dart';
 import 'lobby.dart';
@@ -254,7 +255,7 @@ class HostRoom implements OnlineLink {
         'hostOnline': true,
         'level': botLevel.name,
         'turn': settings.turnSeconds,
-        'created': DateTime.now().millisecondsSinceEpoch,
+        'created': OnlineService.serverNow,
       });
     });
     if (!tx.committed) throw const OnlineException('started');
@@ -290,7 +291,9 @@ class HostRoom implements OnlineLink {
     for (var attempt = 0; attempt < 10; attempt++) {
       final code = (1000 + rnd.nextInt(9000)).toString();
       final uid = OnlineService.uid;
-      final tx = await OnlineService.ref('rooms/$code/meta').runTransaction((value) {
+      Object? taken;
+      Future<TransactionResult> claim() => OnlineService.ref('rooms/$code/meta').runTransaction((value) {
+        taken = value;
         if (value != null) return Transaction.abort();
         return Transaction.success(<String, Object?>{
           'host': uid,
@@ -300,9 +303,19 @@ class HostRoom implements OnlineLink {
           'level': level.name,
           'turn': settings.turnSeconds,
           'stake': stake,
-          'created': DateTime.now().millisecondsSinceEpoch,
+          'created': OnlineService.serverNow,
         });
       });
+      var tx = await claim();
+      // The code of a room nobody cleared away (its host vanished): free it.
+      if (!tx.committed && roomIsStale(taken, OnlineService.serverNow)) {
+        try {
+          await OnlineService.ref('rooms/$code').remove();
+          tx = await claim();
+        } catch (_) {
+          // Somebody else was faster: another code.
+        }
+      }
       if (!tx.committed) continue;
       await OnlineService.ref('rooms/$code/seats/s0').set(<String, Object?>{
         'uid': uid,
@@ -456,6 +469,10 @@ class HostRoom implements OnlineLink {
     // Tells the guests that the room is over.
     OnlineService.ref('rooms/$code/meta/status').set('closed').catchError((Object _) {});
     OnlineService.ref('rooms/$code/meta/hostOnline').set(false).catchError((Object _) {});
+    // Then the room goes, so its code is free again. Not after a rematch
+    // offer: guests may still have to read where the new table is, and that
+    // room is cleared by whoever needs its code later ([roomIsStale]).
+    if (social.nextCode == null) OnlineService.ref('rooms/$code').remove().catchError((Object _) {});
     watcher.dispose();
   }
 }
@@ -702,6 +719,14 @@ class GuestRoom implements OnlineLink {
   }
 }
 
+/// Whether a room (its `meta`) was left behind and may be cleared away by
+/// anybody: opened more than a day ago. The database allows it after 24
+/// hours; the extra hour is for clocks that are a little off.
+bool roomIsStale(Object? meta, int now) {
+  final created = _map(meta)?['created'];
+  return created is num && now - created > const Duration(hours: 25).inMilliseconds;
+}
+
 /// Where the local player sits now: [current] while it is still theirs,
 /// otherwise the seat with their uid (the host moved them), or [current]
 /// when they are nowhere (on their way, or gone).
@@ -742,7 +767,7 @@ RoomInfo roomInfoFrom(Object? meta, Object? seatsValue) {
           ? const RoomSeat()
           : RoomSeat(
               uid: s['uid'] is String ? s['uid'] as String : null,
-              name: _str(s['name'], ''),
+              name: cleanName(s['name']),
               bot: s['bot'] == true,
               online: s['online'] == true,
               botIndex: _int(s['botIndex'], -1),

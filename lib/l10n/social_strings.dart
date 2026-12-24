@@ -45,6 +45,7 @@ class SocialStrings {
   String get yourName => _t('yourName');
   String get nameHint => _t('nameHint');
   String get nameWhy => _t('nameWhy');
+  String get nameNotAllowed => _t('nameNotAllowed');
   String get save => _t('save');
   String get later => _t('later');
   String get training => _t('training');
@@ -84,6 +85,7 @@ class SocialStrings {
   String get graphicsHigh => _t('graphicsHigh');
   String get graphicsLow => _t('graphicsLow');
   String get graphicsHint => _t('graphicsHint');
+  String get privacy => _t('privacy');
 
   /// A chat message: a message id (`m:<id>`) or an emoji (`e:<emoji>`).
   String chat(String raw) {
@@ -136,6 +138,7 @@ class SocialStrings {
       'yourName': 'What\'s your name?',
       'nameHint': 'Your name at the table',
       'nameWhy': 'Other players and the leaderboard will see it.',
+      'nameNotAllowed': 'Please choose another name',
       'save': 'Save',
       'later': 'Later',
       'training': 'Training',
@@ -175,6 +178,7 @@ class SocialStrings {
       'graphicsHigh': 'High',
       'graphicsLow': 'Low',
       'graphicsHint': 'Low: a flat table and a still sky, for slow phones and computers.',
+      'privacy': 'Privacy policy',
     },
     'el': <String, String>{
       'shareInvite': 'Κοινοποίηση πρόσκλησης',
@@ -211,6 +215,7 @@ class SocialStrings {
       'yourName': 'Πώς σε λένε;',
       'nameHint': 'Το όνομά σου στο τραπέζι',
       'nameWhy': 'Θα το βλέπουν οι άλλοι παίκτες και η κατάταξη.',
+      'nameNotAllowed': 'Διάλεξε άλλο όνομα',
       'save': 'Αποθήκευση',
       'later': 'Αργότερα',
       'training': 'Εκπαίδευση',
@@ -250,6 +255,7 @@ class SocialStrings {
       'graphicsHigh': 'Υψηλή',
       'graphicsLow': 'Χαμηλή',
       'graphicsHint': 'Χαμηλή: επίπεδο τραπέζι και ακίνητος ουρανός, για αργά κινητά και υπολογιστές.',
+      'privacy': 'Πολιτική απορρήτου',
     },
     'tr': <String, String>{
       'shareInvite': 'Daveti paylaş',
@@ -286,6 +292,7 @@ class SocialStrings {
       'yourName': 'Adın ne?',
       'nameHint': 'Masadaki adın',
       'nameWhy': 'Diğer oyuncular ve sıralama bu adı görür.',
+      'nameNotAllowed': 'Lütfen başka bir isim seç',
       'save': 'Kaydet',
       'later': 'Sonra',
       'training': 'Eğitim',
@@ -325,6 +332,7 @@ class SocialStrings {
       'graphicsHigh': 'Yüksek',
       'graphicsLow': 'Düşük',
       'graphicsHint': 'Düşük: düz masa ve hareketsiz gökyüzü; yavaş telefon ve bilgisayarlar için.',
+      'privacy': 'Gizlilik politikası',
     },
     'de': <String, String>{
       'shareInvite': 'Einladung teilen',
@@ -361,6 +369,7 @@ class SocialStrings {
       'yourName': 'Wie heißt du?',
       'nameHint': 'Dein Name am Tisch',
       'nameWhy': 'Andere Spieler und die Rangliste sehen ihn.',
+      'nameNotAllowed': 'Bitte wähle einen anderen Namen',
       'save': 'Speichern',
       'later': 'Später',
       'training': 'Training',
@@ -400,6 +409,7 @@ class SocialStrings {
       'graphicsHigh': 'Hoch',
       'graphicsLow': 'Niedrig',
       'graphicsHint': 'Niedrig: flacher Tisch und ruhiger Himmel, für langsame Handys und Computer.',
+      'privacy': 'Datenschutz',
     },
     'fr': <String, String>{
       'shareInvite': 'Partager l\'invitation',
@@ -436,6 +446,7 @@ class SocialStrings {
       'yourName': 'Comment t\'appelles-tu ?',
       'nameHint': 'Ton nom à la table',
       'nameWhy': 'Les autres joueurs et le classement le verront.',
+      'nameNotAllowed': 'Choisis un autre nom',
       'save': 'Enregistrer',
       'later': 'Plus tard',
       'training': 'Entraînement',
@@ -475,6 +486,7 @@ class SocialStrings {
       'graphicsHigh': 'Élevée',
       'graphicsLow': 'Basse',
       'graphicsHint': 'Basse : table à plat et ciel immobile, pour les téléphones et ordinateurs lents.',
+      'privacy': 'Confidentialité',
     },
     'es': <String, String>{
       'shareInvite': 'Compartir invitación',
@@ -511,6 +523,7 @@ class SocialStrings {
       'yourName': '¿Cómo te llamas?',
       'nameHint': 'Tu nombre en la mesa',
       'nameWhy': 'Lo verán los demás jugadores y la clasificación.',
+      'nameNotAllowed': 'Elige otro nombre',
       'save': 'Guardar',
       'later': 'Más tarde',
       'training': 'Entrenamiento',
@@ -550,6 +563,7 @@ class SocialStrings {
       'graphicsHigh': 'Alta',
       'graphicsLow': 'Baja',
       'graphicsHint': 'Baja: mesa plana y cielo quieto, para móviles y ordenadores lentos.',
+      'privacy': 'Privacidad',
     },
     'it': <String, String>{
       'shareInvite': 'Condividi invito',
@@ -586,6 +600,7 @@ class SocialStrings {
       'yourName': 'Come ti chiami?',
       'nameHint': 'Il tuo nome al tavolo',
       'nameWhy': 'Lo vedranno gli altri giocatori e la classifica.',
+      'nameNotAllowed': 'Scegli un altro nome',
       'save': 'Salva',
       'later': 'Più tardi',
       'training': 'Allenamento',
@@ -625,6 +640,7 @@ class SocialStrings {
       'graphicsHigh': 'Alta',
       'graphicsLow': 'Bassa',
       'graphicsHint': 'Bassa: tavolo piatto e cielo fermo, per telefoni e computer lenti.',
+      'privacy': 'Privacy',
     },
     'pt': <String, String>{
       'shareInvite': 'Partilhar convite',
@@ -661,6 +677,7 @@ class SocialStrings {
       'yourName': 'Como te chamas?',
       'nameHint': 'O teu nome na mesa',
       'nameWhy': 'Os outros jogadores e a classificação vão vê-lo.',
+      'nameNotAllowed': 'Escolha outro nome',
       'save': 'Guardar',
       'later': 'Mais tarde',
       'training': 'Treino',
@@ -700,6 +717,7 @@ class SocialStrings {
       'graphicsHigh': 'Alta',
       'graphicsLow': 'Baixa',
       'graphicsHint': 'Baixa: mesa plana e céu parado, para telemóveis e computadores lentos.',
+      'privacy': 'Privacidade',
     },
     'ru': <String, String>{
       'shareInvite': 'Поделиться приглашением',
@@ -736,6 +754,7 @@ class SocialStrings {
       'yourName': 'Как тебя зовут?',
       'nameHint': 'Твоё имя за столом',
       'nameWhy': 'Его увидят другие игроки и рейтинг.',
+      'nameNotAllowed': 'Выберите другое имя',
       'save': 'Сохранить',
       'later': 'Позже',
       'training': 'Обучение',
@@ -775,6 +794,7 @@ class SocialStrings {
       'graphicsHigh': 'Высокое',
       'graphicsLow': 'Низкое',
       'graphicsHint': 'Низкое: плоский стол и неподвижное небо — для медленных телефонов и компьютеров.',
+      'privacy': 'Конфиденциальность',
     },
     'bg': <String, String>{
       'shareInvite': 'Сподели поканата',
@@ -811,6 +831,7 @@ class SocialStrings {
       'yourName': 'Как се казваш?',
       'nameHint': 'Името ти на масата',
       'nameWhy': 'Ще го виждат другите играчи и класирането.',
+      'nameNotAllowed': 'Избери друго име',
       'save': 'Запази',
       'later': 'По-късно',
       'training': 'Обучение',
@@ -850,6 +871,7 @@ class SocialStrings {
       'graphicsHigh': 'Високо',
       'graphicsLow': 'Ниско',
       'graphicsHint': 'Ниско: плоска маса и неподвижно небе – за бавни телефони и компютри.',
+      'privacy': 'Поверителност',
     },
     'ar': <String, String>{
       'shareInvite': 'مشاركة الدعوة',
@@ -886,6 +908,7 @@ class SocialStrings {
       'yourName': 'ما اسمك؟',
       'nameHint': 'اسمك على الطاولة',
       'nameWhy': 'سيراه اللاعبون الآخرون والترتيب.',
+      'nameNotAllowed': 'اختر اسمًا آخر',
       'save': 'حفظ',
       'later': 'لاحقًا',
       'training': 'تدريب',
@@ -925,6 +948,7 @@ class SocialStrings {
       'graphicsHigh': 'عالية',
       'graphicsLow': 'منخفضة',
       'graphicsHint': 'منخفضة: طاولة مسطحة وسماء ثابتة، للهواتف والحواسيب البطيئة.',
+      'privacy': 'سياسة الخصوصية',
     },
     'zh': <String, String>{
       'shareInvite': '分享邀请',
@@ -961,6 +985,7 @@ class SocialStrings {
       'yourName': '你叫什么名字？',
       'nameHint': '你在牌桌上的名字',
       'nameWhy': '其他玩家和排行榜会看到它。',
+      'nameNotAllowed': '请换一个名字',
       'save': '保存',
       'later': '稍后',
       'training': '训练',
@@ -1000,6 +1025,7 @@ class SocialStrings {
       'graphicsHigh': '高',
       'graphicsLow': '低',
       'graphicsHint': '低：平面牌桌和静止的夜空，适合较慢的手机和电脑。',
+      'privacy': '隐私政策',
     },
   };
 }

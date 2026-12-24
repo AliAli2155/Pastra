@@ -55,6 +55,25 @@ await expect('guest sends a move for another seat', await put('g1', `${room}/mov
 await expect('guest reads their own view', await req('GET', 'g1', `${room}/views/s3`), true);
 await expect('guest reads another seat\'s view', await req('GET', 'g1', `${room}/views/s0`), false);
 
+// Clearing rooms away: the host when the game is over, anybody after a day.
+const day = 24 * 3600 * 1000;
+const seat = (uid) => ({ uid, name: 'Eleni', online: true });
+const old = 'rooms/2345';
+await put('host', `${old}/meta`, { host: 'host', players: 2, status: 'playing', created: Date.now() - 2 * day });
+await put('g1', `${old}/seats/s1`, seat('g1'));
+await expect('a guest clears a room of today', await del('g1', room), false);
+await expect('a stranger clears a room of today', await del('g2', room), false);
+await expect('the host clears their room', await del('host', room), true);
+await expect('a guest\'s online flag brings a cleared room back', await put('g1', `${room}/seats/s3/online`, false), false);
+await expect('the host\'s online flag brings a cleared room back', await put('host', `${room}/meta/hostOnline`, false), false);
+await expect('a late view brings a cleared room back', await put('host', `${room}/views/s3`, { v: 9 }), false);
+await expect('signed out: clears an old room', await del(null, old), false);
+await expect('a stranger rewrites an old room instead', await put('g2', old, { meta: { host: 'g2' } }), false);
+await expect('a stranger clears a room of two days ago', await del('g2', old), true);
+await expect('the code is free again', await put('g2', `${old}/meta`, { host: 'g2', players: 2, status: 'lobby', created: now }), true);
+await put('host', 'rooms/3456/meta', { host: 'host', players: 2, status: 'lobby' });
+await expect('a stranger clears a room without a date', await del('g2', 'rooms/3456'), false);
+
 // Profiles.
 await expect('own profile', await put('g1', 'users/g1', { name: 'Eleni', tag: '1234', frame: 'gold', pic: 'boat', lvl: 12 }), true);
 await expect('online flag on the profile', await patch('g1', 'users/g1', { online: true, seen: now }), true);

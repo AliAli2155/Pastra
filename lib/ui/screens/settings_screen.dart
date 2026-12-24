@@ -2,20 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../engine/cards.dart';
 import '../../game/app_settings.dart';
 import '../../game/avatar_pic.dart';
 import '../../game/economy.dart';
 import '../../game/freeze_log.dart';
+import '../../game/name_filter.dart';
 import '../../game/progression.dart';
 import '../../game/sound.dart';
+import '../../online/invite_link.dart';
 import '../../online/leaderboard.dart';
 import '../../l10n/progress_strings.dart';
 import '../../l10n/social_strings.dart';
 import '../../l10n/strings.dart';
 import '../fx/fx.dart';
 import '../premium/premium.dart';
+import '../share_stub.dart' if (dart.library.js_interop) '../share_web.dart';
 import '../theme.dart';
 import '../widgets/game_header.dart';
 import '../widgets/avatar.dart';
@@ -147,7 +151,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 controller: _name,
                 maxLength: 16,
                 textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(hintText: s.you),
+                decoration: InputDecoration(
+                  hintText: s.you,
+                  errorText: nameAllowed(_name.text) ? null : SocialStrings(settings.language).nameNotAllowed,
+                ),
                 onChanged: (v) => settings.playerName = v,
               ),
               SettingRow(
@@ -408,17 +415,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// The privacy page in the browser; the phone apps cannot open links yet
+  /// and copy it instead.
+  void _openPrivacy(BuildContext context) {
+    final lang = SettingsScope.read(context).language;
+    final address = InviteLink.privacy(lang);
+    if (openLink(address)) return;
+    Clipboard.setData(ClipboardData(text: address));
+    final t = SocialStrings(lang);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.linkCopied)));
+  }
+
   Widget _about(BuildContext context) {
     final s = Strings.of(context);
+    final social = SocialStrings(SettingsScope.of(context).language);
     return TabBody(
       children: <Widget>[
         SectionPanel(
           title: s.about,
           icon: Icons.info_outline_rounded,
           accent: PastraColors.teal,
-          child: Text(
-            '${s.aboutBody}\n${s.credits}',
-            style: PremiumText.secondary.copyWith(height: 1.6, fontSize: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                '${s.aboutBody}\n${s.credits}',
+                style: PremiumText.secondary.copyWith(height: 1.6, fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+              SettingRow(
+                icon: Icons.privacy_tip_outlined,
+                label: social.privacy,
+                trailing: GlassIconButton(
+                  icon: Icons.open_in_new_rounded,
+                  tooltip: social.privacy,
+                  onPressed: () => _openPrivacy(context),
+                ),
+              ),
+            ],
           ),
         ),
         // Preview builds: the freezes recorded on this device.

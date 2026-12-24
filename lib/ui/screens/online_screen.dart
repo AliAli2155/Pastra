@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../game/app_settings.dart';
 import '../../game/avatar_pic.dart';
 import '../../game/economy.dart';
+import '../../game/name_filter.dart';
 import '../../l10n/online_strings.dart';
 import '../../l10n/shop_strings.dart';
 import '../../l10n/social_strings.dart';
@@ -132,16 +133,23 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   void _openStore() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StoreScreen()));
 
-  String _playerName(OnlineStrings t) {
+  /// The typed name (saved; the usual one without any), or null and an error
+  /// when it is not decent.
+  String? _nameOrError(AppSettings settings) {
     final name = _name.text.trim();
-    return name.isEmpty ? t.defaultName : name;
+    if (!nameAllowed(name)) {
+      setState(() => _error = SocialStrings(settings.language).nameNotAllowed);
+      return null;
+    }
+    settings.playerName = name;
+    return name.isEmpty ? OnlineStrings(settings.language).defaultName : name;
   }
 
   Future<void> _create(int players) async {
     final settings = SettingsScope.read(context);
     final t = OnlineStrings(settings.language);
-    final name = _playerName(t);
-    settings.playerName = _name.text.trim();
+    final name = _nameOrError(settings);
+    if (name == null) return;
     final salon = _salonOrError(settings);
     if (salon == null) return;
     setState(() {
@@ -187,8 +195,8 @@ class _OnlineScreenState extends State<OnlineScreen> {
   Future<void> _joinCode(String code) async {
     final settings = SettingsScope.read(context);
     final t = OnlineStrings(settings.language);
-    final name = _playerName(t);
-    settings.playerName = _name.text.trim();
+    final name = _nameOrError(settings);
+    if (name == null) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -222,8 +230,8 @@ class _OnlineScreenState extends State<OnlineScreen> {
   Future<void> _quickMatch() async {
     final settings = SettingsScope.read(context);
     final t = OnlineStrings(settings.language);
-    final name = _playerName(t);
-    settings.playerName = _name.text.trim();
+    final name = _nameOrError(settings);
+    if (name == null) return;
     final salon = _salonOrError(settings);
     if (salon == null) return;
     setState(() {
@@ -384,8 +392,8 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   void _openCup(OnlineStrings t) {
     final settings = SettingsScope.read(context);
-    settings.playerName = _name.text.trim();
-    final name = _playerName(t);
+    final name = _nameOrError(settings);
+    if (name == null) return;
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CupHubScreen(name: name)));
   }
 

@@ -32,7 +32,8 @@ Mac'te `flutter run -d chrome` → **Play online → 1v1** → kodu not al.
 ## Bilinen sınırlar (v1)
 - Kurucu oyundan çıkarsa oyun biter (misafirlere "kurucu ayrıldı" görünür).
 - Kurucu oyunu yönettiği için teknik olarak hile yapabilir (arkadaş oyunları için yeterli).
-- Eski odalar veritabanında kalır; Realtime Database konsolundan `rooms` düğümünü ara sıra silebilirsin.
+- Kurucu ayrılınca oda silinir. Yarıda kalan bir odanın (kurucunun bağlantısı koptu, rövanşa geçildi) kodu bir gün sonra
+  yeni bir oda için yeniden kullanılır. Bunun için güncel `database.rules.json` yayınlanmış olmalı.
 - Açık masalar listesi ve hızlı eşleşme `lobby` düğümünü kullanır. Kurallar dosyası güncellendi:
   `firebase deploy --only database` ile (ya da konsolda Rules sekmesine yapıştırarak) yeniden yayınla.
 - Saatli online turnuvalar `cups` düğümünü kullanır (kayıtlar, sonuçlar, kimin ekranda olduğu). Maç odaları `rooms` altında `c...r0m1` gibi isimlerle açılır.

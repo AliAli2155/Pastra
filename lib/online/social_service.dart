@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../game/app_settings.dart';
 import '../game/friends.dart';
+import '../game/name_filter.dart';
 import '../l10n/strings.dart';
 import '../notifications/notification_service.dart';
 import 'online_service.dart';
@@ -263,7 +264,7 @@ class SocialService {
     if (v is! Map) return null;
     return PlayerStatus(
       uid: uid,
-      name: '${v['name'] ?? ''}',
+      name: cleanName(v['name']),
       tag: '${v['tag'] ?? ''}',
       online: v['online'] == true,
       seen: (v['seen'] as num?)?.toInt() ?? 0,

@@ -14,6 +14,7 @@ import 'avatar_pic.dart';
 import 'economy.dart';
 import 'friends.dart';
 import 'match_history.dart';
+import 'name_filter.dart';
 import 'progression.dart';
 import 'quests.dart';
 import 'seasons.dart';
@@ -277,7 +278,7 @@ class AppSettings extends ChangeNotifier {
     }
     final players = _prefs.getInt(_kPlayers);
     _players = players == 4 ? 4 : 2;
-    _playerName = _prefs.getString(_kName) ?? '';
+    _playerName = _decent(_prefs.getString(_kName) ?? '');
     _fastAnimations = _prefs.getBool(_kFast) ?? false;
     _haptics = _prefs.getBool(_kHaptics) ?? true;
     final fx = _prefs.getInt(_kFx);
@@ -602,8 +603,11 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _decent(String name) => nameAllowed(name) ? name.trim() : '';
+
+  /// A name that is not decent is not kept (see `name_filter.dart`).
   set playerName(String value) {
-    _playerName = value.trim();
+    _playerName = _decent(value);
     _prefs.setString(_kName, _playerName);
     notifyListeners();
   }

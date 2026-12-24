@@ -1,5 +1,6 @@
 import 'package:firebase_database/firebase_database.dart';
 
+import '../game/name_filter.dart';
 import 'online_service.dart';
 
 /// An invitation to a room from another player.
@@ -52,7 +53,7 @@ class Invites {
           final t = raw['t'];
           if (code is! String || t is! num) return;
           if (now - t.toInt() > maxAge.inMilliseconds) return;
-          out.add(TableInvite(fromUid: '$key', name: '${raw['name'] ?? ''}', code: code, time: t.toInt()));
+          out.add(TableInvite(fromUid: '$key', name: cleanName(raw['name']), code: code, time: t.toInt()));
         });
       }
       out.sort((a, b) => b.time.compareTo(a.time));

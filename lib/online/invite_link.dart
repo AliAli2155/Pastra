@@ -8,6 +8,11 @@ class InviteLink {
   /// The published web version (used by the phone apps).
   static const String home = 'https://aliali2155.github.io/Pastra/';
 
+  /// The privacy page, next to the game (`web/privacy.html`), at the part in
+  /// this language (it has English, Greek and Turkish; else it opens at the
+  /// top, in English).
+  static String privacy(String lang) => Uri.parse(pageAddress() ?? home).resolve('privacy.html#$lang').toString();
+
   static String forCode(String code) => '${pageAddress() ?? home}#/oda/$code';
 
   static String whatsapp(String text) => 'https://wa.me/?text=${Uri.encodeComponent(text)}';

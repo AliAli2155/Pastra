@@ -4,6 +4,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../game/app_settings.dart';
+import '../game/name_filter.dart';
 import '../game/avatar_pic.dart';
 import '../game/progression.dart';
 import '../game/seasons.dart';
@@ -51,7 +52,7 @@ class LeaderEntry {
       if (raw is! Map) return;
       final xp = raw['xp'];
       if (xp is! num || xp < 0) return;
-      final name = (raw['name'] as String? ?? '').trim();
+      final name = cleanName(raw['name']);
       out.add(
         LeaderEntry(
           uid: '$key',

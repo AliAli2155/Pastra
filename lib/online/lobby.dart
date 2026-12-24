@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_database/firebase_database.dart';
 
 import '../engine/pastra_ai.dart';
+import '../game/name_filter.dart';
 import 'online_service.dart';
 
 /// A public table in the lobby (`lobby/<code>` in the database).
@@ -56,7 +57,7 @@ class OpenTable {
         OpenTable(
           code: '$key',
           hostUid: host,
-          name: raw['name'] as String? ?? '',
+          name: cleanName(raw['name']),
           players: players,
           joined: joined,
           level: AiLevel.values.firstWhere((l) => l.name == levelName, orElse: () => AiLevel.medium),

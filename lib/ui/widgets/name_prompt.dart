@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../game/app_settings.dart';
+import '../../game/name_filter.dart';
 import '../../l10n/social_strings.dart';
 import '../premium/premium.dart';
 import '../theme.dart';
@@ -11,11 +12,19 @@ Future<String?> askPlayerName(BuildContext context) async {
   final settings = SettingsScope.read(context);
   final t = SocialStrings(settings.language);
   final controller = TextEditingController(text: settings.playerName);
+  var refused = false;
   final name = await showDialog<String>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) {
-      void done() => Navigator.of(ctx).pop(controller.text.trim());
+    builder: (_) => StatefulBuilder(builder: (ctx, setState) {
+      void done() {
+        if (nameAllowed(controller.text)) {
+          Navigator.of(ctx).pop(controller.text.trim());
+        } else {
+          setState(() => refused = true);
+        }
+      }
+
       return DialogPop(child: AlertDialog(
         icon: const Icon(Icons.badge_rounded, color: PastraColors.gold, size: 40),
         title: Text(t.yourName, textAlign: TextAlign.center),
@@ -31,6 +40,7 @@ Future<String?> askPlayerName(BuildContext context) async {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
               decoration: InputDecoration(
                 hintText: t.nameHint,
+                errorText: refused ? t.nameNotAllowed : null,
                 filled: true,
                 fillColor: Colors.black.withValues(alpha: 0.25),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -45,7 +55,7 @@ Future<String?> askPlayerName(BuildContext context) async {
           FilledButton(onPressed: done, child: Text(t.save)),
         ],
       ));
-    },
+    }),
   );
   if (name == null || name.isEmpty) return null;
   settings.playerName = name.length > 16 ? name.substring(0, 16) : name;

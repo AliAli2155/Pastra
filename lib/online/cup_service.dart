@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
 
+import '../game/name_filter.dart';
 import 'cup_logic.dart';
 import 'online_service.dart';
 
@@ -56,7 +57,7 @@ class CupData {
         if (raw is! Map) return;
         final t = raw['t'];
         if (t is! num) return;
-        signups.add(CupSignup('$uid', (raw['name'] as String? ?? '').trim(), t.toInt()));
+        signups.add(CupSignup('$uid', cleanName(raw['name']), t.toInt()));
       });
     }
     final results = <String, CupResult>{};
