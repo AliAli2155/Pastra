@@ -14,12 +14,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   Fx.forceLow();
-  test('the privacy page is next to the game', () {
-    expect(InviteLink.privacy('tr'), 'https://pastragame.com/privacy.html#tr');
+  test('the privacy page is next to the game, in English and Greek', () {
+    expect(InviteLink.privacy('el'), 'https://pastragame.com/privacy.html#el');
     final page = File('web/privacy.html').readAsStringSync();
-    for (final lang in <String>['en', 'el', 'tr']) {
-      expect(page, contains('<section id="$lang" lang="$lang">'));
+    final parts = RegExp('<section id="([a-z]+)" lang="([a-z]+)">').allMatches(page);
+    expect(<String>[for (final part in parts) '${part[1]} ${part[2]}'], <String>['en en', 'el el']);
+    expect(RegExp('href="#([a-z]+)"').allMatches(page).map((link) => link[1]), <String>['en', 'el']);
+  });
+
+  test('the privacy page does not promise a game without ads', () {
+    final page = File('web/privacy.html').readAsStringSync();
+    for (final promise in <String>['no ads', 'used for advertising', 'Δεν έχει διαφημίσεις', 'για διαφήμιση']) {
+      expect(page, isNot(contains(promise)));
     }
+    expect(page, contains('Ads are planned'));
+    expect(page, contains('Σχεδιάζουμε να προσθέσουμε διαφημίσεις'));
   });
 
   testWidgets('settings > about opens the privacy page (phone apps: copies its link)', (tester) async {
