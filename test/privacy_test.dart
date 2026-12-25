@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   Fx.forceLow();
   test('the privacy page is next to the game', () {
-    expect(InviteLink.privacy('tr'), 'https://aliali2155.github.io/Pastra/privacy.html#tr');
+    expect(InviteLink.privacy('tr'), 'https://pastragame.com/privacy.html#tr');
     final page = File('web/privacy.html').readAsStringSync();
     for (final lang in <String>['en', 'el', 'tr']) {
       expect(page, contains('<section id="$lang" lang="$lang">'));

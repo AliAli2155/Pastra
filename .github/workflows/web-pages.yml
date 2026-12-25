@@ -1,8 +1,8 @@
 # Builds the site and publishes it with GitHub Pages:
-#   https://<user>.github.io/<repo>/          the live game, from main
-#   https://<user>.github.io/<repo>/preview/  the work in progress, from ui-v2
-#                                             (own saved data, a PREVIEW ribbon)
-#   https://<user>.github.io/<repo>/preview/shots/  every screen of the preview
+#   https://pastragame.com/                the live game, from main
+#   https://pastragame.com/preview/        the work in progress, from ui-v2
+#                                          (own saved data, a PREVIEW ribbon)
+#   https://pastragame.com/preview/shots/  every screen of the preview
 # Runs on every push to main, and when CI or Publish asks for it.
 # (Settings -> Pages -> Source: "GitHub Actions"; only main may deploy.)
 name: Web (GitHub Pages)
@@ -45,6 +45,11 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      # Where the site lives: base_path is empty with an own domain (Settings
+      # -> Pages -> Custom domain) and /<repo> without one.
+      - id: pages
+        uses: actions/configure-pages@v5
+
       # WebAssembly for Chrome, Edge and Chrome on Android phones: much less
       # work per frame. Safari (every iPhone browser), Firefox and older
       # browsers get the JavaScript build from the same folder (Flutter's
@@ -53,13 +58,13 @@ jobs:
         working-directory: live
         run: |
           flutter pub get
-          flutter build web --release --wasm --base-href "/${{ github.event.repository.name }}/"
+          flutter build web --release --wasm --base-href "${{ steps.pages.outputs.base_path }}/"
 
       - name: Preview site (ui-v2)
         working-directory: preview
         run: |
           flutter pub get
-          flutter build web --release --wasm --base-href "/${{ github.event.repository.name }}/preview/" \
+          flutter build web --release --wasm --base-href "${{ steps.pages.outputs.base_path }}/preview/" \
             --dart-define=PASTRA_CHANNEL=preview --dart-define=PASTRA_COMMIT="$(git rev-parse --short HEAD)"
 
       - name: Screenshots of every screen (preview)

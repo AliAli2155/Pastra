@@ -38,7 +38,7 @@ if errorlevel 1 goto fail
 
 echo.
 echo Gonderildi. Yayin 3-4 dakika surer, sonra link:
-echo     https://aliali2155.github.io/Pastra/
+echo     https://pastragame.com/
 start "" https://github.com/AliAli2155/Pastra/actions
 pause
 exit /b 0

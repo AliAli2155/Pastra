@@ -23,7 +23,7 @@ flutter pub get
 
 ## 3. Web için GitHub Pages
 `flutterfire configure` web uygulamasını da kaydeder, ek ayar gerekmez. Authentication → Settings → **Authorized domains**
-listesine `aliali2155.github.io` ekle.
+listesine `pastragame.com` ve `aliali2155.github.io` ekle.
 
 ## 4. Deneme
 Mac'te `flutter run -d chrome` → **Play online → 1v1** → kodu not al.

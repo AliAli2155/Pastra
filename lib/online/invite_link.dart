@@ -1,12 +1,13 @@
 import '../ui/share_stub.dart' if (dart.library.js_interop) '../ui/share_web.dart';
 
 /// Invite links that open the game and join a room:
-/// `https://aliali2155.github.io/Pastra/#/oda/1234`.
+/// `https://pastragame.com/#/oda/1234`.
 class InviteLink {
   InviteLink._();
 
-  /// The published web version (used by the phone apps).
-  static const String home = 'https://aliali2155.github.io/Pastra/';
+  /// The published web version (used by the phone apps). Links to its old
+  /// address, aliali2155.github.io/Pastra, are sent on by GitHub Pages.
+  static const String home = 'https://pastragame.com/';
 
   /// The privacy page, next to the game (`web/privacy.html`), at the part in
   /// this language (it has English, Greek and Turkish; else it opens at the

@@ -1,6 +1,6 @@
 # GitHub Actions: copy this file to .github/workflows/web-pages.yml
 # Builds the web version on every push to main and publishes it with GitHub
-# Pages at https://<user>.github.io/<repo>/  (Settings -> Pages -> Source:
+# Pages at https://pastragame.com/  (Settings -> Pages -> Source:
 # "GitHub Actions" must be selected once).
 name: Web (GitHub Pages)
 
@@ -31,7 +31,7 @@ jobs:
 
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - run: flutter build web --release --base-href "/"
 
       - uses: actions/upload-pages-artifact@v3
         with:

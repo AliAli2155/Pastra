@@ -77,6 +77,8 @@ void main() {
 
   test('invite links carry the room code', () {
     expect(InviteLink.forCode('1234'), endsWith('#/oda/1234'));
+    expect(InviteLink.codeIn('https://pastragame.com/#/oda/4821'), '4821');
+    // Links shared before the site had its own address.
     expect(InviteLink.codeIn('https://aliali2155.github.io/Pastra/#/oda/4821'), '4821');
     expect(InviteLink.codeIn('https://x/#/room/0001/'), '0001');
     expect(InviteLink.codeIn('https://x/#/oda/12'), isNull);

@@ -5,7 +5,7 @@ app (playable on iPhone through Safari → Add to Home Screen) and a Windows des
 Languages: English (default), Greek, Turkish, German, French, Spanish, Italian, Portuguese,
 Russian, Bulgarian, Arabic and Chinese.
 
-Play it in the browser: <https://aliali2155.github.io/Pastra/>
+Play it in the browser: <https://pastragame.com/>
 
 ## Features
 
@@ -30,7 +30,7 @@ Play it in the browser: <https://aliali2155.github.io/Pastra/>
 - **Statistics and achievements**, table and card-back colors, real card sounds.
 - **Offline tournament**: 8 players, knockout over three rounds (quarterfinal, semifinal, final) against computers that get stronger every round (easy → medium → hard), with an XP bonus for how far you get.
 - **Levels and XP** (30 levels): every game, win and pastra earns XP, and beating a harder computer pays more. The *level path* (tap the player card on the home screen) is a horizontal track that shows what each level unlocks: table colors, card backs, avatar frames (bronze → legend) and titles (Novice → Pastra king).
-- **Invite links:** the waiting room shares a link (`…/Pastra/#/oda/1234`) by the phone's share sheet, WhatsApp or Telegram; opening it joins the room directly.
+- **Invite links:** the waiting room shares a link (`pastragame.com/#/oda/1234`) by the phone's share sheet, WhatsApp or Telegram; opening it joins the room directly.
 - **Friends and player codes:** every player gets a code after their name (*Player #1270*, given automatically); *Add friend* finds a player by name and code. Everybody you played online with is listed too (star your favourites), with a green dot when they are online. One tap opens a private table and sends them an invitation, which pops up on their screen.
 - **Friend requests:** adding a player by code sends them a request instead of adding them behind their back. The other player sees a badge on the friends icon and accepts or declines in the *Friend requests* list; only then do you appear in each other's lists.
 - **Fair leaderboard:** the ranking is protected by the database rules. XP and games can only climb in believable steps (at most 1,500 XP and 3 games per update, one update every 10 seconds, XP bounded by the games played), cup results and chat are validated too, and scores of other players cannot be written. A player whose local numbers are far ahead catches up one step per game.

@@ -2,7 +2,7 @@
 #   analyzer (no infos or warnings at all), all tests (with the sweep of every
 #   screen in every language), the web build, and a performance check in
 #   headless Chrome. When everything passes on ui-v2, the preview site
-#   (https://<user>.github.io/<repo>/preview/) is built again.
+#   (https://pastragame.com/preview/) is built again.
 name: CI
 
 on:
