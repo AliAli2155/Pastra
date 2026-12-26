@@ -25,6 +25,6 @@ void main() {
   test('the host serves the site at the same address', () {
     final settings = File('tool/cloudflare/wrangler.jsonc').readAsStringSync();
     final host = Uri.parse(InviteLink.home).host;
-    expect(settings, contains('{ "pattern": "$host", "custom_domain": true }'));
+    expect(settings, contains('{ "pattern": "$host/*", "zone_name": "$host" }'));
   });
 }

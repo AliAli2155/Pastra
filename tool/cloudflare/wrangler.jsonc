@@ -4,8 +4,10 @@
 {
   "name": "pastra",
   "compatibility_date": "2026-12-01",
-  // Deploying points the domain here, in place of the DNS records it had.
-  "routes": [{ "pattern": "pastragame.com", "custom_domain": true }],
+  // Every address of the domain is answered from here, as long as its DNS
+  // records are "Proxied" (orange cloud). They still name GitHub Pages: with
+  // the cloud switched off, the spare copy there serves the site.
+  "routes": [{ "pattern": "pastragame.com/*", "zone_name": "pastragame.com" }],
   // The same site at pastra.pastragame.workers.dev, for the check after a
   // deploy (kept out of the search engines by _headers).
   "workers_dev": true,
