@@ -1,0 +1,6 @@
+# Folders show their index.html (200 = no redirect, the address stays).
+/ /index.html 200
+/preview/ /preview/index.html 200
+/preview/shots/ /preview/shots/index.html 200
+/preview /preview/ 301
+/preview/shots /preview/shots/ 301

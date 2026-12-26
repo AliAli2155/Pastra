@@ -98,3 +98,63 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The same files on Cloudflare (settings: tool/cloudflare). Skipped until the
+  # repository has the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+  cloudflare:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - id: secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cloudflare is not set up yet: skipped."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready
+        with:
+          ref: main
+
+      # The site as the build job packed it for GitHub Pages.
+      - uses: actions/download-artifact@v4
+        if: steps.secrets.outputs.ready
+        with:
+          name: github-pages
+          path: packed
+
+      - name: Put the site next to the settings
+        if: steps.secrets.outputs.ready
+        run: |
+          mkdir tool/cloudflare/site
+          tar -xf packed/artifact.tar -C tool/cloudflare/site
+          cp tool/cloudflare/_headers tool/cloudflare/_redirects tool/cloudflare/site/
+
+      - name: Send it to Cloudflare
+        if: steps.secrets.outputs.ready
+        working-directory: tool/cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deployed.ndjson
+        run: npx --yes wrangler@4.177.0 deploy
+
+      - name: Check every address
+        if: steps.secrets.outputs.ready
+        run: |
+          site=$(jq -r 'select(.type == "deploy") | .targets[]' "$RUNNER_TEMP/deployed.ndjson" | grep workers.dev | head -1)
+          echo "### On Cloudflare: $site" >> "$GITHUB_STEP_SUMMARY"
+          for try in 1 2 3 4 5; do
+            node tool/ci/site_check.mjs "$site" && exit 0
+            sleep 10
+          done
+          exit 1

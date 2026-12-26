@@ -1,0 +1,17 @@
+// The site on Cloudflare: static files only, no Worker code (requests to
+// static files are free and without a limit). web-pages.yml puts the site in
+// ./site next to this file and runs `wrangler deploy`.
+{
+  "name": "pastra",
+  "compatibility_date": "2026-12-01",
+  // An address for trying the site out before the domain points here.
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./site",
+    // Keep /rules.html at exactly that address: the default sends it on to
+    // /rules, but the site map, the canonical links and Google know .html.
+    // The folders are then served by the rules in _redirects.
+    "html_handling": "none"
+  }
+}

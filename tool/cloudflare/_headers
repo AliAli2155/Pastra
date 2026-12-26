@@ -1,0 +1,7 @@
+# The work in progress stays out of the search engines.
+/preview/*
+  X-Robots-Tag: noindex, nofollow
+
+# So does the address for trying the site out: only pastragame.com is listed.
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex, nofollow

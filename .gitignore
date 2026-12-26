@@ -47,3 +47,7 @@ Pastra-Windows.zip
 # Downloaded sound packs (only the chosen sounds go to assets/sounds)
 tool/sounds_raw/
 test_log.txt
+
+# The site put together for Cloudflare, and its tool's own files
+/tool/cloudflare/site/
+.wrangler/
