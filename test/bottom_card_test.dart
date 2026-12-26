@@ -3,7 +3,7 @@ import 'package:pastra/engine/game_state.dart';
 import 'package:pastra/engine/pastra_engine.dart';
 import 'package:pastra/engine/rules.dart';
 
-/// The face-up cards under the deck (kapak altı) – one or several – all go to
+/// The face-up cards under the deck – one or several – all go to
 /// the dealer with the last deal, and every hand stays the same size.
 void main() {
   const rules = PastraRules();
@@ -45,7 +45,7 @@ void main() {
           }
           final exposed = List<int>.of(s.exposed);
           final last = dealToTheEnd(s);
-          expect(last, containsAll(exposed), reason: 'the dealer has every kapak altı card');
+          expect(last, containsAll(exposed), reason: 'the dealer has every face-up card');
           // Nobody else got one.
           for (var seat = 0; seat < players; seat++) {
             if (seat == s.dealer) continue;

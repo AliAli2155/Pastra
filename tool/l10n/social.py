@@ -77,6 +77,7 @@ graphicsAuto=Automatic
 graphicsHigh=High
 graphicsLow=Low
 graphicsHint=Low: a flat table and a still sky, for slow phones and computers.
+website=Website
 privacy=Privacy policy
 """
 T['tr'] = """
@@ -154,6 +155,7 @@ graphicsAuto=Otomatik
 graphicsHigh=Yüksek
 graphicsLow=Düşük
 graphicsHint=Düşük: düz masa ve hareketsiz gökyüzü; yavaş telefon ve bilgisayarlar için.
+website=Web sitesi
 privacy=Gizlilik politikası
 """
 T['el'] = """
@@ -231,6 +233,7 @@ graphicsAuto=Αυτόματη
 graphicsHigh=Υψηλή
 graphicsLow=Χαμηλή
 graphicsHint=Χαμηλή: επίπεδο τραπέζι και ακίνητος ουρανός, για αργά κινητά και υπολογιστές.
+website=Ιστότοπος
 privacy=Πολιτική απορρήτου
 """
 T['de'] = """
@@ -308,6 +311,7 @@ graphicsAuto=Automatisch
 graphicsHigh=Hoch
 graphicsLow=Niedrig
 graphicsHint=Niedrig: flacher Tisch und ruhiger Himmel, für langsame Handys und Computer.
+website=Website
 privacy=Datenschutz
 """
 T['fr'] = """
@@ -385,6 +389,7 @@ graphicsAuto=Automatique
 graphicsHigh=Élevée
 graphicsLow=Basse
 graphicsHint=Basse : table à plat et ciel immobile, pour les téléphones et ordinateurs lents.
+website=Site web
 privacy=Confidentialité
 """
 T['es'] = """
@@ -462,6 +467,7 @@ graphicsAuto=Automática
 graphicsHigh=Alta
 graphicsLow=Baja
 graphicsHint=Baja: mesa plana y cielo quieto, para móviles y ordenadores lentos.
+website=Sitio web
 privacy=Privacidad
 """
 T['it'] = """
@@ -539,6 +545,7 @@ graphicsAuto=Automatica
 graphicsHigh=Alta
 graphicsLow=Bassa
 graphicsHint=Bassa: tavolo piatto e cielo fermo, per telefoni e computer lenti.
+website=Sito web
 privacy=Privacy
 """
 T['pt'] = """
@@ -616,6 +623,7 @@ graphicsAuto=Automática
 graphicsHigh=Alta
 graphicsLow=Baixa
 graphicsHint=Baixa: mesa plana e céu parado, para telemóveis e computadores lentos.
+website=Site
 privacy=Privacidade
 """
 T['ru'] = """
@@ -693,6 +701,7 @@ graphicsAuto=Авто
 graphicsHigh=Высокое
 graphicsLow=Низкое
 graphicsHint=Низкое: плоский стол и неподвижное небо — для медленных телефонов и компьютеров.
+website=Веб-сайт
 privacy=Конфиденциальность
 """
 T['bg'] = """
@@ -770,6 +779,7 @@ graphicsAuto=Автоматично
 graphicsHigh=Високо
 graphicsLow=Ниско
 graphicsHint=Ниско: плоска маса и неподвижно небе – за бавни телефони и компютри.
+website=Уебсайт
 privacy=Поверителност
 """
 T['ar'] = """
@@ -848,6 +858,7 @@ graphicsAuto=تلقائي
 graphicsHigh=عالية
 graphicsLow=منخفضة
 graphicsHint=منخفضة: طاولة مسطحة وسماء ثابتة، للهواتف والحواسيب البطيئة.
+website=الموقع الإلكتروني
 privacy=سياسة الخصوصية
 """
 T['zh'] = """
@@ -926,6 +937,7 @@ graphicsAuto=自动
 graphicsHigh=高
 graphicsLow=低
 graphicsHint=低：平面牌桌和静止的夜空，适合较慢的手机和电脑。
+website=网站
 privacy=隐私政策
 """
 order = ['en','el','tr','de','fr','es','it','pt','ru','bg','ar','zh']

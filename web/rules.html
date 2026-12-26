@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111316">
+  <title>How to play Pastra – rules of the Greek card game</title>
+  <meta name="description" content="The rules of Pastra (Πάστρα), the Greek card game: dealing, capturing, pastras and points, with examples and tips. The pile game (Xeri) and the Cypriot sums game.">
+  <link rel="canonical" href="https://pastragame.com/rules.html">
+  <link rel="alternate" hreflang="en" href="https://pastragame.com/rules.html">
+  <link rel="alternate" hreflang="el" href="https://pastragame.com/rules-el.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Pastra">
+  <meta property="og:title" content="How to play Pastra – rules of the Greek card game">
+  <meta property="og:description" content="The rules of Pastra (Πάστρα), the Greek card game: dealing, capturing, pastras and points, with examples and tips. The pile game (Xeri) and the Cypriot sums game.">
+  <meta property="og:url" content="https://pastragame.com/rules.html">
+  <meta property="og:image" content="https://pastragame.com/og-image.jpg">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+  <nav>
+    <a href="./" class="play">Play</a>
+    <a href="rules.html">Rules</a>
+    <a href="about.html">About</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="rules-el.html" lang="el" hreflang="el">Ελληνικά</a>
+  </nav>
+
+  <main>
+    <h1>How to play Pastra</h1>
+    <p class="lead">Pastra (Πάστρα) is a Greek fishing card game for two players, or for four in two teams. You play one card at a time, take cards from the middle of the table and score extra when a single card of yours clears it. That is where the name comes from: <i>πάστρα</i> is Greek for cleanliness.</p>
+    <p>There are two ways to play, and the game on this site has both. The <a href="#pile">pile game</a> is the Greek one, close to Xeri (Ξερή). The <a href="#sums">sums game</a> is the one played in Cyprus.</p>
+
+    <h2>The rules in one minute</h2>
+    <ul>
+      <li>One pack of 52 cards, no jokers. Two players, or four in teams of two: partners sit opposite each other and count their cards together.</li>
+      <li>In the pile game everybody gets <span data-rule="pile.deal">6</span> cards and plays one at a time onto a pile in the middle.</li>
+      <li>A card of the same rank as the top card takes the whole pile. So does any jack.</li>
+      <li>If the pile was a single card and you matched it, you made a <b>pastra</b>: <span data-rule="pile.pastra">10</span> points.</li>
+      <li>Aces, jacks, the <b class="card">2♣︎</b>, the <b class="card red">10♦︎</b> and having the most cards score too. The first side to reach <span data-rule="pile.target">151</span> points wins.</li>
+    </ul>
+
+    <h2 id="pile">The pile game</h2>
+    <h3>Dealing</h3>
+    <p>Each player gets <span data-rule="pile.deal">6</span> cards. Four cards are then opened side by side in the middle, and the one on the right is the top card. When the first card is played, the four become one pile, and from then on only the top card can be seen.</p>
+    <p>The bottom card of the deck is turned face up and stays under the deck. Everybody knows it, and the dealer gets it with the last deal of the round.</p>
+    <p>Jacks are too strong to start on the table. If a jack turns up as the top card, it goes face up under the deck and another card is opened. If the bottom card is a jack, the next card is turned up beside it. All these cards go to the dealer in the end.</p>
+    <p>When the hands are empty, everybody gets new cards from the deck. No more cards are added to the middle. If somebody is dealt four cards of the same rank in the first deal of a round, the cards are shown and the same dealer deals again. In the later deals the game simply goes on.</p>
+    <h3>Playing a card</h3>
+    <p>The player after the dealer starts. On your turn you play one card onto the pile:</p>
+    <ul>
+      <li><b>Same rank as the top card</b> (a seven on a seven, a queen on a queen): you take the whole pile.</li>
+      <li><b>A jack:</b> you take the whole pile, whatever is on top.</li>
+      <li><b>Any other card</b> stays on the pile and becomes the new top card.</li>
+    </ul>
+    <p>Example: six cards lie on the pile and <b class="card red">7♥︎</b> is on top. You play <b class="card">7♠︎</b> and take all seven cards, your own included. The next player has to open a new pile.</p>
+    <h3>Pastra</h3>
+    <p>When there is only one card in the middle and you take it with a card of the same rank, that is a pastra, worth <span data-rule="pile.pastra">10</span> points. A jack that takes a lone jack is worth <span data-rule="pile.jackOnJack">20</span>. A jack that takes any other lone card gets the card but no pastra, and the very last card of a round does not make one either.</p>
+    <h3>End of the round</h3>
+    <p>When all cards have been played, whatever is left on the pile goes to the side that captured last. That is not a pastra. Then the points are counted, and the next player deals.</p>
+
+    <h2 id="points">Counting the points</h2>
+    <p>Both games count the captured cards in the same way:</p>
+    <table>
+      <tr><th>Captured</th><th>Points</th></tr>
+      <tr><td><b class="card red">10♦︎</b> the ten of diamonds</td><td><span data-rule="tenOfDiamonds">3</span></td></tr>
+      <tr><td><b class="card">2♣︎</b> the two of clubs</td><td><span data-rule="twoOfClubs">2</span></td></tr>
+      <tr><td>Each ace</td><td><span data-rule="ace">1</span></td></tr>
+      <tr><td>Each jack</td><td><span data-rule="jack">1</span></td></tr>
+      <tr><td>Most cards (nobody, if both sides have 26)</td><td><span data-rule="mostCards">3</span></td></tr>
+      <tr><td>Each pastra</td><td><span data-rule="pile.pastra">10</span></td></tr>
+      <tr><td>A jack on a lone jack, pile game</td><td><span data-rule="pile.jackOnJack">20</span></td></tr>
+      <tr><td>A jack on a lone jack, sums game</td><td><span data-rule="sums.jackOnJack">10</span></td></tr>
+    </table>
+    <p>Without the pastras there are <span data-rule="round">16</span> points in every round, so a single pastra makes a big difference.</p>
+    <p>Example: at the end of a round you have 30 cards. Among them are the <b class="card red">10♦︎</b>, two aces and one jack, and you made one pastra. That is 3 for the most cards, 3 for the ten, 2 for the aces, 1 for the jack and 10 for the pastra: <span data-rule="example">19</span> points.</p>
+    <p>The first side to reach the target wins: <span data-rule="pile.target">151</span> points in the pile game, <span data-rule="sums.target">101</span> in the sums game. If both sides pass it in the same round and are level, another round is played.</p>
+
+    <h2 id="sums">The sums game</h2>
+    <p>Here the cards do not cover each other. They lie open side by side, and you can take several at once by adding them up.</p>
+    <ul>
+      <li>Everybody gets <span data-rule="sums.deal">4</span> cards and four cards are opened on the table. A jack among them goes back into the deck and is replaced. Four cards of the same rank in one hand void the first deal here too.</li>
+      <li><b>Ace to ten:</b> the card takes every card of the same value and every group that adds up to it. An ace counts as 1. With <b class="card">8♣︎</b> you can take <b class="card red">8♥︎</b>, <b class="card red">5♦︎</b> with <b class="card">3♠︎</b>, and <b class="card">6♣︎</b> with <b class="card red">A♥︎</b> and <b class="card red">A♦︎</b>, all in one move.</li>
+      <li><b>Queens and kings</b> take only queens and kings. They are never part of a sum.</li>
+      <li><b>A jack</b> takes everything on the table.</li>
+      <li>A card that can take something always does, and it takes as many cards as possible. A card that takes nothing stays open on the table.</li>
+    </ul>
+    <p>Clearing the whole table with any card except a jack is a pastra: <span data-rule="sums.pastra">10</span> points. A jack that takes a lone jack also scores <span data-rule="sums.jackOnJack">10</span>. Cards left at the end of the round go to the side that captured last.</p>
+
+    <h2 id="tips">Tips for winning</h2>
+    <h3>In the pile game</h3>
+    <ul>
+      <li><b>Count the ranks.</b> There are only four cards of each. If three nines have been played and you hold the fourth, nobody can match it.</li>
+      <li><b>Open an empty table with care.</b> The card you put down is alone, so the next player makes a pastra with a match. Choose a rank that has mostly been played already.</li>
+      <li><b>Keep a jack for a big pile.</b> Taking one or two cards with it is usually a waste, unless a ten of diamonds or an ace is among them.</li>
+      <li><b>Remember what is buried.</b> A pile with the <b class="card red">10♦︎</b> and two aces in it is worth fighting for, even if the top card looks dull.</li>
+      <li><b>Look at the face-up card under the deck.</b> The dealer will get it at the end. If it matches the pile then, the dealer can take everything.</li>
+    </ul>
+    <h3>In the sums game</h3>
+    <ul>
+      <li><b>Add up what you leave behind.</b> If a five and a three stay on the table, any eight clears it.</li>
+      <li><b>Queens and kings make the table safer.</b> They cannot be added up, so only a matching card or a jack removes them.</li>
+      <li><b>Do not forget the count.</b> The side with 27 cards gets <span data-rule="mostCards">3</span> points, so a move that takes many small cards is often a good one.</li>
+    </ul>
+
+    <h2 id="questions">Questions</h2>
+    <h3>Is Pastra the same as Xeri?</h3>
+    <p>They are close relatives, and in some places the names are used for the same game. The pile game here is played like Xeri. The values of the single cards differ from place to place; this page has the ones our game uses.</p>
+    <h3>Can the rules be changed?</h3>
+    <p>Yes. Before a game you can choose the target (51, 101, 151 or 251 points), four or six cards per deal, how much a jack on a jack is worth, whether a jack taking a lone card counts as a pastra and whether the last card of a round can make one.</p>
+    <h3>How do I learn it quickly?</h3>
+    <p><a href="./">Start the game</a>: the first one is guided, step by step, against an easy opponent. There is also a hint button in games against the computer.</p>
+  </main>
+</body>
+</html>

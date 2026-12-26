@@ -72,7 +72,7 @@ class PastraApp extends StatelessWidget {
               ),
             ),
           ),
-          // Invite links (#/oda/1234) are taken out of the address by
+          // Invite links (#/room/1234) are taken out of the address by
           // web/index.html before Flutter starts, so the app always opens on
           // the home screen (which then joins the room).
           home: const HomeScreen(),

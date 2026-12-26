@@ -150,7 +150,7 @@ class PastraAI {
       GameState s, int seat, List<int> tableAfter, List<int> unseen) {
     if (tableAfter.isEmpty) return 0;
     final opp = (seat + 1) % s.numPlayers;
-    // Cards everybody knows the opponent holds (the kapak altı).
+    // Cards everybody knows the opponent holds (the face-up bottom cards).
     final known = s.hands[opp].where(s.exposed.contains).toList();
     final h = s.hands[opp].length - known.length;
     final u = unseen.length;
@@ -266,7 +266,7 @@ class PastraAI {
       w.hands[p] = <int>[...known, ...unseen.sublist(k, k + n)];
       k += n;
     }
-    // The known kapak altı cards stay at the bottom of the deck.
+    // The known face-up cards stay at the bottom of the deck.
     w.deck = <int>[...s.deck.where(s.exposed.contains), ...unseen.sublist(k)];
     return w;
   }
@@ -300,7 +300,7 @@ class PastraAI {
   static int endgameChoice(GameState s, int seat) {
     final opp = (seat + 1) % 2;
     final root = s.copy();
-    // Inferred, not peeked: everything unseen plus the known kapak altı.
+    // Inferred, not peeked: everything unseen plus the known bottom cards.
     root.hands[opp] = <int>[
       ...PastraEngine.unseenFor(s, seat),
       ...s.hands[opp].where(s.exposed.contains),

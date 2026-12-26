@@ -13,5 +13,5 @@ To switch notifications on for the Android app:
 3. Android: enable core library desugaring in `android/app/build.gradle.kts`, add the
    `POST_NOTIFICATIONS` permission to `AndroidManifest.xml` and ask for it on Android 13+.
 4. Push while the app is closed (invites, requests) needs Firebase Cloud Messaging plus a sender
-   (Cloud Functions or the future VPS referee): store the FCM token under `users/<uid>/fcm` and
+   (Cloud Functions or a future game server): store the FCM token under `users/<uid>/fcm` and
    send a message when `friendAdds/...` or an invitation is written.

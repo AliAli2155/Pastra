@@ -49,8 +49,8 @@ class PastraEngine {
 
   /// Shuffles, opens the four table cards and deals the first hands.
   ///
-  /// * Pile game: the bottom card of the deck is turned face up ("kapak
-  ///   altı") and stays visible under the deck; with the last deal it goes
+  /// * Pile game: the bottom card of the deck is turned face up
+  ///   and stays visible under the deck; with the last deal it goes
   ///   to the dealer (every face-up card under the deck does, see
   ///   [_dealOnce]). If it is a jack, another card is
   ///   turned up next to it (again, while that one is a jack too). Four cards are opened; the last one
@@ -166,8 +166,8 @@ class PastraEngine {
   /// One deal: [PastraRules.cardsPerDeal] cards to everybody, one at a time,
   /// starting after the dealer.
   ///
-  /// The face-up cards under the deck ([GameState.exposed], the kapak altı –
-  /// one card or several) all go to the dealer, however many there are: the
+  /// The face-up cards under the deck ([GameState.exposed], one card or
+  /// several) all go to the dealer, however many there are: the
   /// others get the next hidden cards in their place, and every hand still
   /// ends up the same size.
   static bool _dealOnce(GameState s) {
@@ -503,7 +503,7 @@ class PastraEngine {
   }
 
   /// Cards [seat] has not seen: in other hands or still in the deck (the
-  /// face-up "kapak altı" cards count as seen).
+  /// face-up cards under the deck count as seen).
   static List<int> unseenFor(GameState s, int seat) {
     final seen = List<bool>.filled(Cards.deckSize, false);
     for (final c in s.hands[seat]) {

@@ -12,7 +12,7 @@ enum GameVariant {
   sums,
 }
 
-/// Adjustable rules (see docs/ARASTIRMA.md). The defaults are the pile game
+/// Adjustable rules (see docs/RESEARCH.md). The defaults are the pile game
 /// with Greek Xeri scoring.
 class PastraRules {
   final GameVariant variant;

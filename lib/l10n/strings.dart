@@ -102,7 +102,7 @@ class Strings {
   String get dragHint => _s('dragHint');
   String get dropToPlay => _s('dropToPlay');
   String get rotatePhone => _s('rotatePhone');
-  String get kapakAlti => _s('kapakAlti');
+  String get bottomCard => _s('bottomCard');
   String takes(int n) => n == 1 ? _s('takes1') : _s('takesN', <String, Object>{'n': n});
   String get staysOnTable => _s('staysOnTable');
   String get goesOnPile => _s('goesOnPile');

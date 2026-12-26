@@ -95,7 +95,7 @@ void expectGoodOpening(GameState s) {
   if (s.rules.isPile) {
     expect(Cards.isJack(s.table.last), isFalse, reason: 'no jack on top of the opening cards');
     expect(s.exposed, isNotEmpty);
-    expect(s.exposed.last, s.deck.first, reason: 'the kapak altı is the bottom card of the deck');
+    expect(s.exposed.last, s.deck.first, reason: 'the last face-up card is the bottom card of the deck');
     for (final c in s.exposed) {
       expect(s.deck, contains(c));
     }
@@ -237,7 +237,7 @@ void main() {
       expect(PastraEngine.applyMove(s, card(clubs, Cards.jack)).pastraPoints, 10);
     });
 
-    test('the kapak altı goes to the dealer with the last deal', () {
+    test('the bottom card goes to the dealer with the last deal', () {
       for (final players in <int>[2, 4]) {
         for (var seed = 1; seed <= 30; seed++) {
           final s = PastraEngine.newGame(rules: pile, numPlayers: players, seed: seed);
@@ -252,7 +252,7 @@ void main() {
           }
           expect(s.hands[s.dealer], contains(bottom));
           expect(PastraEngine.unseenFor(s, (s.dealer + 1) % players), isNot(contains(bottom)),
-              reason: 'everybody knows where the kapak altı is');
+              reason: 'everybody knows where the bottom card is');
         }
       }
     });

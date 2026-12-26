@@ -4,36 +4,36 @@ cd /d "%~dp0"
 
 where flutter >nul 2>nul
 if errorlevel 1 (
-  echo Flutter bulunamadi. Once Flutter SDK'yi kur: https://docs.flutter.dev/get-started/install/windows/mobile
+  echo Flutter was not found. Install the Flutter SDK first: https://docs.flutter.dev/get-started/install/windows/mobile
   pause
   exit /b 1
 )
 
-echo [1/4] Android ve iOS klasorleri olusturuluyor (flutter create)...
+echo [1/4] Creating the Android and iOS folders (flutter create)...
 call flutter create . --project-name pastra --org io.github.aliali2155 --platforms android,ios
 if errorlevel 1 goto fail
 
-echo [2/4] Paketler indiriliyor (flutter pub get)...
+echo [2/4] Getting the packages (flutter pub get)...
 call flutter pub get
 if errorlevel 1 goto fail
 
-echo [3/4] Uygulama adi ve ikonlar ayarlaniyor...
+echo [3/4] Setting the app name and icons...
 call dart run tool/post_create.dart
 if errorlevel 1 goto fail
 
-echo [4/4] Testler calistiriliyor (flutter test)...
+echo [4/4] Running the tests (flutter test)...
 call flutter test
 
 echo.
-echo Hazir.
-echo   Telefonda calistir (USB hata ayiklama acik):  flutter run
-echo   APK olustur:                                    flutter build apk --release
-echo   APK yolu: build\app\outputs\flutter-apk\app-release.apk
+echo Ready.
+echo   Run on a phone (USB debugging on):  flutter run
+echo   Build the APK:                      flutter build apk --release
+echo   The APK is in: build\app\outputs\flutter-apk\app-release.apk
 pause
 exit /b 0
 
 :fail
 echo.
-echo Bir hata olustu, yukaridaki mesaja bak.
+echo Something went wrong, see the message above.
 pause
 exit /b 1

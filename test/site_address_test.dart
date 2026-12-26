@@ -8,7 +8,7 @@ import 'package:pastra/online/invite_link.dart';
 void main() {
   test('the phone apps share links to the site', () {
     expect(InviteLink.home, 'https://pastragame.com/');
-    expect(InviteLink.forCode('1234'), 'https://pastragame.com/#/oda/1234');
+    expect(InviteLink.forCode('1234'), 'https://pastragame.com/#/room/1234');
   });
 
   test('the page head names the same address', () {

@@ -1,0 +1,43 @@
+/* The written pages next to the game: rules, about and privacy. */
+@font-face { font-family: 'Outfit'; src: url('assets/assets/fonts/Outfit-Medium.ttf'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Outfit'; src: url('assets/assets/fonts/Outfit-ExtraBold.ttf'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('assets/assets/fonts/Manrope-Medium.ttf'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('assets/assets/fonts/Manrope-ExtraBold.ttf'); font-weight: 800; font-display: swap; }
+html { background: #111316; }
+body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+  color: #F3EEE2;
+  font: 500 16px/1.6 'Outfit', 'Manrope', -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+nav a, a.play {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  text-decoration: none;
+}
+a { color: #F7E2B0; }
+a.play { border-color: #E6B54A; background: linear-gradient(#F2C866, #D9A033); color: #1A1305; font-weight: 800; }
+main, section { margin-top: 32px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+h1, h2, h3, b, th { font-weight: 800; }
+h1, h2, h3 { line-height: 1.2; }
+h1 { color: #E6B54A; font-size: 30px; }
+h2 { margin: 36px 0 6px; font-size: 21px; }
+h3 { margin: 22px 0 4px; color: #F7E2B0; font-size: 17px; }
+p { margin: 8px 0; }
+ul { margin: 8px 0; padding-left: 22px; }
+li { margin: 4px 0; }
+img { display: block; width: 100%; height: auto; margin: 20px 0; border-radius: 16px; }
+table { width: 100%; margin: 12px 0; border-collapse: collapse; }
+th, td { padding: 8px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); text-align: left; }
+th { color: #A7B0BA; }
+th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+td:last-child { color: #E6B54A; font-weight: 800; }
+.lead { font-size: 18px; }
+.date { color: #A7B0BA; }
+.card { padding: 1px 6px; border-radius: 5px; background: #FBF8F1; color: #1B1D21; white-space: nowrap; }
+.card.red { color: #B3261E; }

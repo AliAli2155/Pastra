@@ -45,7 +45,7 @@ import rules_base
 rules = dict(rules_base.RULES)
 rules.update(rules_a.RULES); rules.update(rules_b.RULES)
 # Dealing (section 2) and Points (section 6) come from rules_v2: the house
-# scoring (10♦ 3, A 1, J 1, 2♣ 2, most cards 3), the kapak altı and the void deal.
+# scoring (10♦ 3, A 1, J 1, 2♣ 2, most cards 3), the bottom card and the void deal.
 import rules_v2
 for code in langs:
     assert set(rules_v2.T[code]) == set(rules_v2.T['en']), code

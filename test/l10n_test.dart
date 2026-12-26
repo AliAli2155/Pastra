@@ -26,6 +26,29 @@ void main() {
     }
   });
 
+  test('the rules say that four of a kind voids only the first deal of a round', () {
+    const firstDeal = <String, String>{
+      'el': 'στο πρώτο μοίρασμα του γύρου',
+      'en': 'in the first deal of a round',
+      'tr': 'Turun ilk dağıtımında',
+      'de': 'beim ersten Austeilen der Runde',
+      'fr': 'à la première donne de la manche',
+      'es': 'en el primer reparto de la ronda',
+      'it': 'alla prima distribuzione della mano',
+      'pt': 'na primeira distribuição da rodada',
+      'ru': 'при первой раздаче раунда',
+      'bg': 'при първото раздаване на рунда',
+      'ar': 'في أول توزيع من الجولة',
+      'zh': '每轮第一次发牌时',
+    };
+    for (final code in AppSettings.languages) {
+      for (final v in GameVariant.values) {
+        final dealing = Strings(code).rulesSections(v)[1].last;
+        expect(dealing, contains(firstDeal[code]!), reason: '$code ${v.name}');
+      }
+    }
+  });
+
   test('placeholders are filled in', () {
     expect(Strings('en').stats(3, 5), 'Won 3 of 5');
     expect(Strings('tr').takes(4), '4 kart alırsın');

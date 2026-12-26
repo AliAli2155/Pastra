@@ -46,7 +46,7 @@ class CardPlacement {
 /// (deck, hand, table or pile), so a change of place animates.
 ///
 /// ```
-///  [deck+kapak altı]          [top seat][its pile]
+///  [deck+bottom card]         [top seat][its pile]
 ///  [left][its pile]        [ pile / table ]        [its pile][right]
 ///                              [ info ]
 ///                        [ my hand (big) ][our pile]
@@ -185,7 +185,7 @@ class TableLayout {
     //  left (2v2)    → top-left corner, above that player's hand
     //  right (2v2)   → bottom-right, under that player's hand
     // Everywhere the same look: the block turned by 45°, the face-up bottom
-    // card (kapak altı) sticking out of it diagonally towards the middle of
+    // card sticking out of it diagonally towards the middle of
     // the table (down-right in the top-left corner, up-right next to my hand…).
     final fullHandW = hw * handSpan;
     final deckReach = (sw + sh) / 2 * 0.72;
@@ -194,7 +194,7 @@ class TableLayout {
     final cornerX = margin + deckReach + corner * 0.45;
     final cornerY = topY + max(deckReach, sh / 2);
     final (Offset deckCenter, double deckTilt) = switch (sideOf(state.dealer, state.numPlayers)) {
-      // Far enough left of my hand that the kapak altı stays clear of it.
+      // Far enough left of my hand that the bottom card stays clear of it.
       SeatSide.bottom => (Offset((w - fullHandW) / 2 - sw * 1.6, handTop + hh * 0.27), -pi / 4),
       SeatSide.top => (Offset(w - cornerX, cornerY), 3 * pi / 4),
       SeatSide.left => (Offset(cornerX, cornerY), pi / 4),
@@ -202,10 +202,10 @@ class TableLayout {
       // name plate.
       SeatSide.right => (Offset(w - margin - sh * 0.75, handTop + hh * 0.49), -3 * pi / 4),
     };
-    // The kapak altı sticks out along the turn; further face-up cards (jacks
+    // The bottom card sticks out along the turn; further face-up cards (jacks
     // of the opening) follow side by side the same way.
-    final kapakDir = Offset(cos(deckTilt), sin(deckTilt));
-    final spreadDir = kapakDir.dx < 0 ? -1.0 : 1.0;
+    final bottomDir = Offset(cos(deckTilt), sin(deckTilt));
+    final spreadDir = bottomDir.dx < 0 ? -1.0 : 1.0;
     final deckRect = Rect.fromCenter(center: deckCenter, width: sw, height: sh);
 
     // Captured cards: in front of the player who captured first for the team.
@@ -231,7 +231,7 @@ class TableLayout {
       tableRect.bottom,
     );
 
-    // ---- deck. The face-up cards under it ("kapak altı": the bottom card and
+    // ---- deck. The face-up cards under it (the bottom card and
     // every jack that was put there at the opening) lie side by side, all
     // visible, the one nearest to the deck on top.
     var faceUpUnder = 0;
@@ -245,7 +245,7 @@ class TableLayout {
         final rect = Rect.fromCenter(
           // The first one sticks out under the deck, further ones follow
           // towards the middle.
-          center: deckRect.center + kapakDir * (sw * 0.62) + Offset(spreadDir * i * sw * 0.85, 0),
+          center: deckRect.center + bottomDir * (sw * 0.62) + Offset(spreadDir * i * sw * 0.85, 0),
           width: sw,
           height: sh,
         );
@@ -418,7 +418,7 @@ class TableLayout {
       }
     }
 
-    // ---- other seats (always face down, the kapak altı too once dealt)
+    // ---- other seats (always face down, the bottom card too once dealt)
     final seatRects = <int, Rect>{};
     final seatSides = <int, SeatSide>{};
     for (var seat = 1; seat < state.numPlayers; seat++) {

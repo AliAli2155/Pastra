@@ -1,47 +1,48 @@
-# Online mod — sonraki aşama planı
+# Online play with a game server (an older plan)
 
-İlk sürüm tamamen çevrimdışı (bilgisayara karşı 1v1 ve 2v2). Kod, online'ı eklerken yeniden
-yazmak gerekmeyecek şekilde ayrıldı.
+This plan was written when the game was still offline. Online play has been built since, with Firebase
+and without a game server (see the README and [ONLINE_SETUP.md](ONLINE_SETUP.md)). The plan is kept
+because a server of its own would still be the way to rule out cheating by the host.
 
-## Şimdiden hazır olanlar
+## What is ready for it
 
-| Parça | Nerede | Online'da ne işe yarar |
+| Part | Where | Use on a server |
 |---|---|---|
-| Saf Dart oyun motoru (Flutter'a bağımlı değil) | `lib/engine/` | Sunucuda aynen çalışır; kuralları sunucu uygular, hile yapılamaz |
-| Tam serileştirilebilir durum | `GameState.toJson / fromJson` | Durum ağ üzerinden gönderilir, oyun kaldığı yerden devam eder |
-| Hamle = tek kart id'si | `PastraEngine.applyMove(state, card)` | İstemci sadece `{"type":"play","card":17}` gönderir; ne alınacağını motor hesaplar |
-| Oyuncuya özel görünüm | `GameState.redactedFor(seat)` | Her istemciye yalnızca kendi eli gider; rakip eli ve deste `-1` |
-| Koltuk türü | `SeatKind.remote` (`lib/game/seats.dart`) | Uzak oyuncular için ayrılmış |
+| Rules in plain Dart (no Flutter) | `lib/engine/` | Runs on the server as it is; the server applies the rules, so nobody can cheat |
+| State that can be written as JSON | `GameState.toJson / fromJson` | The state is sent over the network and a game can go on where it stopped |
+| A move is one card id | `PastraEngine.applyMove(state, card)` | The client sends only `{"type":"play","card":17}`; the engine works out what is captured |
+| A view for each player | `GameState.redactedFor(seat)` | Every client gets only its own hand; the other hands and the deck are `-1` |
+| Kind of seat | `SeatKind.remote` (`lib/game/seats.dart`) | For players on other devices |
 
-## Önerilen mimari
+## Suggested design
 
 ```
-Flutter istemci  ──WebSocket──►  Dart sunucu (shelf + web_socket_channel)
-                                   ├─ oda / eşleştirme (4 haneli oda kodu)
-                                   ├─ lib/engine'i paket olarak kullanır
-                                   └─ her hamleden sonra redactedFor(seat) yayınlar
+Flutter client  ──WebSocket──►  Dart server (shelf + web_socket_channel)
+                                  ├─ rooms / matching (4-digit room code)
+                                  ├─ uses lib/engine as a package
+                                  └─ sends redactedFor(seat) after every move
 ```
 
-1. `lib/engine/` klasörünü `packages/pastra_engine` adlı ayrı bir Dart paketine taşı
-   (uygulama `path:` bağımlılığıyla kullanır, sunucu da aynısını).
-2. `server/` altında küçük bir Dart sunucusu: oda oluştur / katıl, koltuk ata, sırayı ve süreyi
-   denetle, `applyMove` + `needsDeal` / `roundCardsExhausted` adımlarını sunucuda yürüt.
-3. İstemcide `GameController`'a bir `GameTransport` arayüzü ekle: yerel oyunda motoru doğrudan
-   çağırır, online'da hamleyi sunucuya yollar ve gelen durumu ekrana basar. Animasyonlar aynı
-   kalır çünkü ekran zaten yalnızca durumdan çiziliyor (`TableLayout`).
-4. Kopan bağlantı: oyuncu bir jetonla aynı koltuğa geri bağlanır; bu sürede yerine bot oynayabilir
-   (`SeatKind.bot`).
-5. Barındırma: Dart sunucusu Fly.io / Render / küçük bir VPS üzerinde çalışabilir. Firebase de
-   olur ama motoru JavaScript'e çevirmek gerekir; motoru paylaşmak için Dart sunucu daha mantıklı.
+1. Move `lib/engine/` into a Dart package of its own, `packages/pastra_engine`, used by the app and the
+   server with a `path:` dependency.
+2. A small Dart server in `server/`: create and join rooms, give out seats, watch the turn and the time,
+   and run `applyMove`, `needsDeal` and `roundCardsExhausted`.
+3. Give `GameController` a `GameTransport` interface: a local game calls the engine directly, an online
+   game sends the move to the server and shows the state that comes back. The animations stay the same,
+   as the screen is drawn from the state alone (`TableLayout`).
+4. Lost connections: the player returns to the same seat with a token. Until then the computer can play
+   for them (`SeatKind.bot`).
+5. Hosting: the Dart server can run on Fly.io, Render or a small VPS. With Firebase the engine would
+   have to be turned into JavaScript, so a Dart server is the better way to share it.
 
-## Mesaj taslağı
+## Messages (draft)
 
 ```json
-// istemci → sunucu
+// client → server
 {"type": "join", "room": "4821", "name": "Ali"}
 {"type": "play", "card": 17}
 
-// sunucu → istemci
+// server → client
 {"type": "state", "seat": 0, "state": { ...GameState.redactedFor(0).toJson()... },
  "last": {"seat": 1, "card": 30, "captured": [4, 17], "pastra": 0}}
 ```

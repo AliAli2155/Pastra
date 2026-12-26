@@ -415,11 +415,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// The privacy page in the browser; the phone apps cannot open links yet
-  /// and copy it instead.
-  void _openPrivacy(BuildContext context) {
+  /// A written page of the site ([InviteLink.about], [InviteLink.privacy]) in
+  /// the browser; the phone apps cannot open links yet and copy it instead.
+  void _openPage(BuildContext context, String Function(String lang) page) {
     final lang = SettingsScope.read(context).language;
-    final address = InviteLink.privacy(lang);
+    final address = page(lang);
     if (openLink(address)) return;
     Clipboard.setData(ClipboardData(text: address));
     final t = SocialStrings(lang);
@@ -444,12 +444,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 8),
               SettingRow(
+                icon: Icons.language_rounded,
+                label: social.website,
+                trailing: GlassIconButton(
+                  icon: Icons.open_in_new_rounded,
+                  tooltip: social.website,
+                  onPressed: () => _openPage(context, InviteLink.about),
+                ),
+              ),
+              SettingRow(
                 icon: Icons.privacy_tip_outlined,
                 label: social.privacy,
                 trailing: GlassIconButton(
                   icon: Icons.open_in_new_rounded,
                   tooltip: social.privacy,
-                  onPressed: () => _openPrivacy(context),
+                  onPressed: () => _openPage(context, InviteLink.privacy),
                 ),
               ),
             ],

@@ -20,7 +20,7 @@ Future<void> main() async {
   // Android and iOS: crash reports (never holds up the start for long).
   await startCrashReports().timeout(const Duration(seconds: 4), onTimeout: () {});
   if (!kIsWeb) {
-    // Played sideways, like okey / uno apps, full screen.
+    // Played sideways, like other card game apps, full screen.
     await SystemChrome.setPreferredOrientations(<DeviceOrientation>[
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,

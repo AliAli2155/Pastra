@@ -85,6 +85,7 @@ class SocialStrings {
   String get graphicsHigh => _t('graphicsHigh');
   String get graphicsLow => _t('graphicsLow');
   String get graphicsHint => _t('graphicsHint');
+  String get website => _t('website');
   String get privacy => _t('privacy');
 
   /// A chat message: a message id (`m:<id>`) or an emoji (`e:<emoji>`).
@@ -178,6 +179,7 @@ class SocialStrings {
       'graphicsHigh': 'High',
       'graphicsLow': 'Low',
       'graphicsHint': 'Low: a flat table and a still sky, for slow phones and computers.',
+      'website': 'Website',
       'privacy': 'Privacy policy',
     },
     'el': <String, String>{
@@ -255,6 +257,7 @@ class SocialStrings {
       'graphicsHigh': 'Υψηλή',
       'graphicsLow': 'Χαμηλή',
       'graphicsHint': 'Χαμηλή: επίπεδο τραπέζι και ακίνητος ουρανός, για αργά κινητά και υπολογιστές.',
+      'website': 'Ιστότοπος',
       'privacy': 'Πολιτική απορρήτου',
     },
     'tr': <String, String>{
@@ -332,6 +335,7 @@ class SocialStrings {
       'graphicsHigh': 'Yüksek',
       'graphicsLow': 'Düşük',
       'graphicsHint': 'Düşük: düz masa ve hareketsiz gökyüzü; yavaş telefon ve bilgisayarlar için.',
+      'website': 'Web sitesi',
       'privacy': 'Gizlilik politikası',
     },
     'de': <String, String>{
@@ -409,6 +413,7 @@ class SocialStrings {
       'graphicsHigh': 'Hoch',
       'graphicsLow': 'Niedrig',
       'graphicsHint': 'Niedrig: flacher Tisch und ruhiger Himmel, für langsame Handys und Computer.',
+      'website': 'Website',
       'privacy': 'Datenschutz',
     },
     'fr': <String, String>{
@@ -486,6 +491,7 @@ class SocialStrings {
       'graphicsHigh': 'Élevée',
       'graphicsLow': 'Basse',
       'graphicsHint': 'Basse : table à plat et ciel immobile, pour les téléphones et ordinateurs lents.',
+      'website': 'Site web',
       'privacy': 'Confidentialité',
     },
     'es': <String, String>{
@@ -563,6 +569,7 @@ class SocialStrings {
       'graphicsHigh': 'Alta',
       'graphicsLow': 'Baja',
       'graphicsHint': 'Baja: mesa plana y cielo quieto, para móviles y ordenadores lentos.',
+      'website': 'Sitio web',
       'privacy': 'Privacidad',
     },
     'it': <String, String>{
@@ -640,6 +647,7 @@ class SocialStrings {
       'graphicsHigh': 'Alta',
       'graphicsLow': 'Bassa',
       'graphicsHint': 'Bassa: tavolo piatto e cielo fermo, per telefoni e computer lenti.',
+      'website': 'Sito web',
       'privacy': 'Privacy',
     },
     'pt': <String, String>{
@@ -717,6 +725,7 @@ class SocialStrings {
       'graphicsHigh': 'Alta',
       'graphicsLow': 'Baixa',
       'graphicsHint': 'Baixa: mesa plana e céu parado, para telemóveis e computadores lentos.',
+      'website': 'Site',
       'privacy': 'Privacidade',
     },
     'ru': <String, String>{
@@ -794,6 +803,7 @@ class SocialStrings {
       'graphicsHigh': 'Высокое',
       'graphicsLow': 'Низкое',
       'graphicsHint': 'Низкое: плоский стол и неподвижное небо — для медленных телефонов и компьютеров.',
+      'website': 'Веб-сайт',
       'privacy': 'Конфиденциальность',
     },
     'bg': <String, String>{
@@ -871,6 +881,7 @@ class SocialStrings {
       'graphicsHigh': 'Високо',
       'graphicsLow': 'Ниско',
       'graphicsHint': 'Ниско: плоска маса и неподвижно небе – за бавни телефони и компютри.',
+      'website': 'Уебсайт',
       'privacy': 'Поверителност',
     },
     'ar': <String, String>{
@@ -948,6 +959,7 @@ class SocialStrings {
       'graphicsHigh': 'عالية',
       'graphicsLow': 'منخفضة',
       'graphicsHint': 'منخفضة: طاولة مسطحة وسماء ثابتة، للهواتف والحواسيب البطيئة.',
+      'website': 'الموقع الإلكتروني',
       'privacy': 'سياسة الخصوصية',
     },
     'zh': <String, String>{
@@ -1025,6 +1037,7 @@ class SocialStrings {
       'graphicsHigh': '高',
       'graphicsLow': '低',
       'graphicsHint': '低：平面牌桌和静止的夜空，适合较慢的手机和电脑。',
+      'website': '网站',
       'privacy': '隐私政策',
     },
   };

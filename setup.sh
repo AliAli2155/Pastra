@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# macOS / Linux kurulum betigi (Windows icin setup.bat)
+# Setup script for macOS / Linux (Windows: setup.bat)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-command -v flutter >/dev/null || { echo "Flutter bulunamadı: https://docs.flutter.dev/get-started/install"; exit 1; }
+command -v flutter >/dev/null || { echo "Flutter was not found: https://docs.flutter.dev/get-started/install"; exit 1; }
 
 echo "[1/4] flutter create (android + ios)"
 flutter create . --project-name pastra --org io.github.aliali2155 --platforms android,ios
 echo "[2/4] flutter pub get"
 flutter pub get
-echo "[3/4] uygulama adı + ikonlar"
+echo "[3/4] app name + icons"
 dart run tool/post_create.dart
 echo "[4/4] flutter test"
 flutter test || true
 
 echo
-echo "Hazır. Çalıştır: flutter run   |   APK: flutter build apk --release"
+echo "Ready. Run: flutter run   |   APK: flutter build apk --release"

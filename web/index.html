@@ -179,14 +179,16 @@
     <h1>Pastra (Πάστρα)</h1>
     <p>The Greek fishing card game. Play against the computer or online with friends, 1v1 or 2v2.
       Pastra needs JavaScript to run in the browser.</p>
+    <p><a href="rules.html">Rules</a> · <a href="about.html">About</a> · <a href="rules-el.html" lang="el">Κανόνες</a> ·
+      <a href="about-el.html" lang="el">Σχετικά</a> · <a href="privacy.html">Privacy</a></p>
   </noscript>
   <script>
-    // Invite links: https://pastragame.com/#/oda/1234 (or #/room/1234). The code
-    // is kept for the app and the address is cleaned, so Flutter starts on
+    // Invite links: https://pastragame.com/#/room/1234 (links shared before
+    // December 2026 say #/oda/1234). The code is kept for the app and the address is cleaned, so Flutter starts on
     // the home screen and a reload does not join again.
     (function () {
       try {
-        var m = /^#\/(?:oda|room)\/(\d{4})\/?$/.exec(window.location.hash || '');
+        var m = /^#\/(?:room|oda)\/(\d{4})\/?$/.exec(window.location.hash || '');
         if (m) {
           window.pastraInviteCode = m[1];
           window.history.replaceState(null, '', window.location.pathname + window.location.search);

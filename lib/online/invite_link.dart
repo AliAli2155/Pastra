@@ -1,7 +1,7 @@
 import '../ui/share_stub.dart' if (dart.library.js_interop) '../ui/share_web.dart';
 
 /// Invite links that open the game and join a room:
-/// `https://pastragame.com/#/oda/1234`.
+/// `https://pastragame.com/#/room/1234`.
 class InviteLink {
   InviteLink._();
 
@@ -12,9 +12,15 @@ class InviteLink {
   /// The privacy page, next to the game (`web/privacy.html`), at the part in
   /// this language (it has English and Greek; else it opens at the top, in
   /// English).
-  static String privacy(String lang) => Uri.parse(pageAddress() ?? home).resolve('privacy.html#$lang').toString();
+  static String privacy(String lang) => _page('privacy.html#$lang');
 
-  static String forCode(String code) => '${pageAddress() ?? home}#/oda/$code';
+  /// The page about the game, with a link to the written rules
+  /// (`web/about.html`): in Greek or else in English.
+  static String about(String lang) => _page(lang == 'el' ? 'about-el.html' : 'about.html');
+
+  static String _page(String file) => Uri.parse(pageAddress() ?? home).resolve(file).toString();
+
+  static String forCode(String code) => '${pageAddress() ?? home}#/room/$code';
 
   static String whatsapp(String text) => 'https://wa.me/?text=${Uri.encodeComponent(text)}';
 
@@ -24,9 +30,10 @@ class InviteLink {
   /// The code of the link the web app was opened with (once).
   static String? takePending() => takeInviteCode();
 
-  /// The room code in an address like `…#/oda/1234` (or `#/room/1234`).
+  /// The room code in an address like `…#/room/1234`. Links shared before
+  /// December 2026 say `#/oda/1234`.
   static String? codeIn(String address) {
-    final m = RegExp(r'#/(?:oda|room)/(\d{4})/?$').firstMatch(address);
+    final m = RegExp(r'#/(?:room|oda)/(\d{4})/?$').firstMatch(address);
     return m?.group(1);
   }
 }

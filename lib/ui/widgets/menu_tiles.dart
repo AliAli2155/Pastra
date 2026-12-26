@@ -86,7 +86,7 @@ class MenuTile extends StatelessWidget {
                   ),
                   child: Icon(icon, size: iconSize, color: accent),
                 );
-                // Long words (e.g. "Açık masalar") shrink instead of being cut.
+                // Long words (e.g. "Ανοιχτά τραπέζια") shrink instead of being cut.
                 final titleText = FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: tall ? Alignment.center : Alignment.centerLeft,

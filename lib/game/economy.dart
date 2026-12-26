@@ -1,9 +1,9 @@
 import '../engine/pastra_ai.dart';
 import '../ui/theme.dart';
 
-/// A room of online tables with the same entry fee (stake), like the
-/// salons of Okey and Pişti apps. Everybody at the table pays the stake when
-/// the game starts; the winners share the pot minus the table fee.
+/// A room of online tables with the same entry fee (stake), as in
+/// other card game apps. Everybody at the table pays the stake when the game
+/// starts; the winners share the pot minus the table fee.
 class Salon {
   const Salon(this.id, this.stake, this.minLevel);
 
