@@ -4,7 +4,10 @@
 {
   "name": "pastra",
   "compatibility_date": "2026-12-01",
-  // An address for trying the site out before the domain points here.
+  // Deploying points the domain here, in place of the DNS records it had.
+  "routes": [{ "pattern": "pastragame.com", "custom_domain": true }],
+  // The same site at pastra.pastragame.workers.dev, for the check after a
+  // deploy (kept out of the search engines by _headers).
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

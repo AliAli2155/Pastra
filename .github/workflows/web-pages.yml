@@ -1,11 +1,13 @@
-# Builds the site and publishes it with GitHub Pages:
+# Builds the site and publishes it on Cloudflare:
 #   https://pastragame.com/                the live game, from main
 #   https://pastragame.com/preview/        the work in progress, from ui-v2
 #                                          (own saved data, a PREVIEW ribbon)
 #   https://pastragame.com/preview/shots/  every screen of the preview
 # Runs on every push to main, and when CI or Publish asks for it.
+# GitHub Pages gets the same files: it sends the old address
+# (aliali2155.github.io/Pastra) on, and is the spare if Cloudflare fails.
 # (Settings -> Pages -> Source: "GitHub Actions"; only main may deploy.)
-name: Web (GitHub Pages)
+name: Web (Cloudflare and GitHub Pages)
 
 on:
   push:
@@ -99,8 +101,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # The same files on Cloudflare (settings: tool/cloudflare). Skipped until the
-  # repository has the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+  # pastragame.com (settings: tool/cloudflare). Skipped in a repository without
+  # the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
   cloudflare:
     needs: build
     runs-on: ubuntu-latest

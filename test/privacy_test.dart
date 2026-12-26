@@ -31,6 +31,13 @@ void main() {
     expect(page, contains('Σχεδιάζουμε να προσθέσουμε διαφημίσεις'));
   });
 
+  test('the privacy page names the company that hosts the site', () {
+    final page = File('web/privacy.html').readAsStringSync();
+    expect(page, contains('The website is hosted by Cloudflare'));
+    expect(page, contains('Ο ιστότοπος φιλοξενείται στην Cloudflare'));
+    expect(page, isNot(contains('GitHub Pages')));
+  });
+
   testWidgets('settings > about opens the privacy page (phone apps: copies its link)', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{'language': 'en'});
     final settings = await AppSettings.load();

@@ -120,8 +120,8 @@ flutter build web --release --wasm
 ```
 
 Browsers that support it run the faster WebAssembly build; the others get the JavaScript build that
-lies next to it. The workflow `.github/workflows/web-pages.yml` builds the site and publishes it with
-GitHub Pages on every push to `main`.
+lies next to it. The workflow `.github/workflows/web-pages.yml` builds the site and publishes it on
+Cloudflare on every push to `main`.
 
 To try the game on a phone in the same Wi-Fi, start a server and open the address of your computer
 with port 8080 on the phone:

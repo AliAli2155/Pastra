@@ -24,9 +24,9 @@ flutter pub get
 `flutterfire configure` **overwrites** `lib/firebase_options.dart` with the values of your project. As the
 Realtime Database already exists (step 1.3), its `databaseURL` is written too.
 
-## 3. The web version on GitHub Pages
+## 3. The web version
 `flutterfire configure` also registers the web app, nothing else is needed. Add `pastragame.com` and
-`aliali2155.github.io` (or your own address) under Authentication → Settings → **Authorized domains**.
+`pastra.pastragame.workers.dev` (or your own addresses) under Authentication → Settings → **Authorized domains**.
 
 ## 4. Try it
 Run `flutter run -d chrome` on the Mac, open an online room and note its code. Join with the code in a
