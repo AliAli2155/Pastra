@@ -50,6 +50,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Ads (web/ads.js, with a made-up Google)
+        run: node tool/ci/ads_test.mjs
+
       - name: Performance (headless Chrome)
         env:
           PERF_CPU: '1'

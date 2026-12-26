@@ -9,6 +9,7 @@ import '../../engine/game_state.dart';
 import '../../engine/pastra_ai.dart';
 import '../../engine/pastra_engine.dart';
 import '../../game/achievements.dart';
+import '../../game/ad_breaks.dart';
 import '../../game/app_settings.dart';
 import '../../game/avatar_pic.dart';
 import '../../game/game_controller.dart';
@@ -399,6 +400,18 @@ class _GameScreenState extends State<GameScreen> {
     Navigator.of(context).pop();
   }
 
+  bool _leavingFinished = false;
+
+  /// The game is over and the player goes on: maybe an ad first, then [next].
+  Future<void> _leaveFinished(VoidCallback next) async {
+    if (_leavingFinished) return;
+    _leavingFinished = true;
+    final settings = c.settings;
+    await AdBreaks.afterGame(gamesPlayed: settings.gamesPlayed, tournament: c.tournament, sound: settings.sound);
+    _leavingFinished = false;
+    if (mounted) next();
+  }
+
   void _playAgain() {
     if (c.isOnline) {
       Navigator.of(context).pop();
@@ -684,8 +697,11 @@ class _GameScreenState extends State<GameScreen> {
                           state: state,
                           teamNames: _teamNames(s),
                           onNextRound: c.nextRound,
-                          onMainMenu: () => Navigator.of(context).pop(),
-                          onPlayAgain: c.isOnline ? (_rematchAvailable ? _rematch : null) : _playAgain,
+                          onMainMenu: () => _leaveFinished(() => Navigator.of(context).pop()),
+                          // Online the others wait for the rematch: no ad.
+                          onPlayAgain: c.isOnline
+                              ? (_rematchAvailable ? _rematch : null)
+                              : () => _leaveFinished(_playAgain),
                           playAgainLabel: c.isOnline ? _rematchLabel() : null,
                           xpGain: c.xpGain,
                           tournament: c.tournament,

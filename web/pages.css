@@ -41,3 +41,8 @@ td:last-child { color: #E6B54A; font-weight: 800; }
 .date { color: #A7B0BA; }
 .card { padding: 1px 6px; border-radius: 5px; background: #FBF8F1; color: #1B1D21; white-space: nowrap; }
 .card.red { color: #B3261E; }
+/* A place for an ad (ads.js): well away from the text and its links. */
+.ad { margin: 48px 0; min-height: 120px; }
+.ad:empty { display: none; }
+.ad::before { content: "Advertisement"; display: block; margin-bottom: 6px; color: #A7B0BA; font-size: 12px; text-align: center; }
+:lang(el) .ad::before { content: "Διαφήμιση"; }

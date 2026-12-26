@@ -305,7 +305,9 @@
           el.play().catch(function () { mediaMode = false; });
         } catch (e) { mediaMode = false; }
       }
+      var held = false; // an ad is on: the game keeps quiet
       function wake() {
+        if (held) return;
         playbackMode();
         var c = context();
         if (!c) return;
@@ -324,7 +326,7 @@
         if (!ctx) return;
         // The music stops while the page is hidden (another tab, the phone locked).
         if (document.hidden) { if (music.src) { try { ctx.suspend(); } catch (e) {} } return; }
-        if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+        if (!held && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
       });
       function load(file) {
         var c = context();
@@ -372,6 +374,11 @@
         }).catch(function () {});
       }
       return {
+        hold: function (on) {
+          held = on;
+          if (!ctx) return;
+          try { if (on) ctx.suspend(); else ctx.resume(); } catch (e) {}
+        },
         load: function (files) {
           files.split(',').forEach(function (f) { load(f).catch(function () {}); });
         },
@@ -388,7 +395,7 @@
         },
         play: function (file, volume) {
           var c = context();
-          if (!c) return;
+          if (!c || held) return;
           if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
           var buffer = buffers[file];
           if (!buffer) { load(file).catch(function () {}); return; }
@@ -459,6 +466,7 @@
       document.addEventListener('visibilitychange', keepAwake);
     })();
   </script>
+  <script src="ads.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
