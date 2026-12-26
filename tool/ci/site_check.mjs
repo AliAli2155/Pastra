@@ -20,6 +20,7 @@ const pages = [
   ['/privacy.html', html, 'Privacy'],
   ['/pages.css', 'text/css', '@font-face'],
   ['/robots.txt', 'text/plain', 'Sitemap: https://pastragame.com/sitemap.xml'],
+  ['/ads.txt', 'text/plain', 'google.com, pub-'],
   ['/sitemap.xml', 'xml', 'https://pastragame.com/rules-el.html'],
   ['/manifest.json', 'json', 'Pastra'],
   ['/flutter_bootstrap.js', 'javascript', 'flutter'],
