@@ -73,8 +73,8 @@ class TableLayout {
 
   final Map<int, CardPlacement> cards;
 
-  /// The deck. It lies on the left of the player who deals this round (as
-  /// that player sees it), so who deals and who starts is clear at a glance.
+  /// The deck. It lies between the player who deals this round and the one
+  /// who starts, so who starts is clear at a glance.
   final Rect deckRect;
 
   /// The deck with the face-up cards under it (for highlighting it).
@@ -179,11 +179,12 @@ class TableLayout {
       w - margin - sideW,
       max(topRowBottom + 2 + sh, infoTop - 4),
     );
-    // ---- the deck: on the dealer's left, as the dealer sits:
-    //  me (bottom)   → left of my hand
-    //  top           → top-right corner (the top player's left)
-    //  left (2v2)    → top-left corner, above that player's hand
-    //  right (2v2)   → bottom-right, under that player's hand
+    // ---- the deck: between the dealer and the player who starts. Play goes
+    // anticlockwise, so that is the corner on the dealer's right:
+    //  me (bottom)   → bottom-right corner
+    //  right (2v2)   → top-right corner
+    //  top           → top-left corner
+    //  left (2v2)    → left of my hand
     // Everywhere the same look: the block turned by 45°, the face-up bottom
     // card sticking out of it diagonally towards the middle of
     // the table (down-right in the top-left corner, up-right next to my hand…).
@@ -193,14 +194,26 @@ class TableLayout {
     final corner = min(w, h) * cornerFactor;
     final cornerX = margin + deckReach + corner * 0.45;
     final cornerY = topY + max(deckReach, sh / 2);
+    // Beside my hand, or above it when the window is too narrow for that.
+    final onRight = Offset(w - margin - sh * 0.75, handTop + hh * 0.49);
+    final onLeft = Offset((w - fullHandW) / 2 - sw * 1.6, handTop + hh * 0.27);
+    final roomRight = onRight.dx - deckReach >= (w + fullHandW) / 2 + 16 + sw * 0.75;
+    final roomLeft = onLeft.dx - deckReach >= 0;
+    final aboveHand = infoTop - 4 - deckReach;
+    // In a low window a side player's hand and name plate reach down to there:
+    // then the deck lies in front of them, close to my hand.
+    final sideHandH = sw + (slots - 1) * min(sw * 0.55, max(3.0, (tableRect.height - sw) / (slots - 1)));
+    final besideSeat = teamGame && aboveHand - deckReach - sw * 0.44 < tableRect.center.dy + sideHandH / 2 + 34;
+    final aboveX = margin + deckReach + (besideSeat ? sh + 6 : 0);
+    final aboveY = besideSeat ? handTop - raise - 2 - deckReach : aboveHand;
     final (Offset deckCenter, double deckTilt) = switch (sideOf(state.dealer, state.numPlayers)) {
+      // At the right edge, past our captured cards and (2v2) under the right
+      // player's name plate.
+      SeatSide.bottom => (roomRight ? onRight : Offset(w - aboveX, aboveY), -3 * pi / 4),
+      SeatSide.right => (Offset(w - cornerX, cornerY), 3 * pi / 4),
+      SeatSide.top => (Offset(cornerX, cornerY), pi / 4),
       // Far enough left of my hand that the bottom card stays clear of it.
-      SeatSide.bottom => (Offset((w - fullHandW) / 2 - sw * 1.6, handTop + hh * 0.27), -pi / 4),
-      SeatSide.top => (Offset(w - cornerX, cornerY), 3 * pi / 4),
-      SeatSide.left => (Offset(cornerX, cornerY), pi / 4),
-      // At the right edge, past our captured cards and under that player's
-      // name plate.
-      SeatSide.right => (Offset(w - margin - sh * 0.75, handTop + hh * 0.49), -3 * pi / 4),
+      SeatSide.left => (roomLeft ? onLeft : Offset(aboveX, aboveY), -pi / 4),
     };
     // The bottom card sticks out along the turn; further face-up cards (jacks
     // of the opening) follow side by side the same way.

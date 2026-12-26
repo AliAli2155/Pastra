@@ -866,7 +866,7 @@ class _GameScreenState extends State<GameScreen> {
       var i = 0;
       for (var k = 0; k < longest; k++) {
         for (var seat = 0; seat < state.numPlayers; seat++) {
-          // Dealing starts left of the dealer.
+          // Dealing starts with the player after the dealer.
           final who = (state.dealer + 1 + seat) % state.numPlayers;
           final hand = state.hands[who];
           if (k < hand.length && _prevDeck.contains(hand[k])) dealt[hand[k]] = i++;
