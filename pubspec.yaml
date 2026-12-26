@@ -28,6 +28,7 @@ flutter:
   assets:
     - assets/sounds/
     - assets/cards/
+    - assets/fx/
   # Outfit for Latin scripts; Manrope fills in Greek and Cyrillic (Outfit has
   # neither). Both under the SIL Open Font License (see assets/fonts/*-OFL.txt).
   fonts:

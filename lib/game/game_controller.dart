@@ -226,6 +226,15 @@ class GameController extends ChangeNotifier {
 
   PastraEvent? pastraEvent;
 
+  /// The cards of a pastra (the ones that lay on the table, and the card that
+  /// took them) while it is celebrated: they count already, but they are
+  /// still shown where they lay, and nobody plays until they are gone.
+  PendingPlay? held;
+
+  /// How long a pastra is celebrated, and how long its cards stay for it.
+  Duration get pastraTime => _duration(1500);
+  static const int _heldFor = 1250;
+
   /// Void deal being announced right now.
   QuadAlert? quadAlert;
 
@@ -361,6 +370,7 @@ class GameController extends ChangeNotifier {
       _state.phase == GamePhase.playing &&
       !_busy &&
       pending == null &&
+      held == null &&
       _state.current == humanSeat &&
       !_sent &&
       _state.hands[humanSeat].isNotEmpty;
@@ -369,6 +379,7 @@ class GameController extends ChangeNotifier {
   bool get botThinking =>
       _busy &&
       pending == null &&
+      held == null &&
       tableShown == null &&
       _state.phase == GamePhase.playing &&
       (seats[_state.current].isBot || standIns.contains(_state.current));
@@ -382,7 +393,7 @@ class GameController extends ChangeNotifier {
   /// Table cards highlighted on screen: what the pending play takes, or what
   /// the selected card would take.
   Set<int> get highlighted {
-    final p = pending;
+    final p = pending ?? held;
     if (p != null) return p.captured.toSet();
     final pv = selectedPreview;
     if (pv != null) return pv.captured.toSet();
@@ -563,6 +574,7 @@ class GameController extends ChangeNotifier {
       await _wait(380);
       if (_disposed) return;
     }
+    final lying = List<int>.of(_state.table);
     final result = PastraEngine.applyMove(_state, card);
     stateVersion++;
     pending = null;
@@ -571,6 +583,7 @@ class GameController extends ChangeNotifier {
     if (result.isPastra) {
       final event = PastraEvent(++_eventCounter, seat, result.pastraPoints, jack: Cards.isJack(card));
       pastraEvent = event;
+      held = PendingPlay(seat, card, lying);
       SoundFx.instance.play(event.jack ? Sfx.jackPastra : Sfx.pastra);
       if (settings.haptics) Haptics.big();
       if (seat == humanSeat) {
@@ -590,7 +603,13 @@ class GameController extends ChangeNotifier {
       }
     }
     _notify();
-    await _wait(result.isCapture ? 300 : 300);
+    if (held != null) {
+      await _wait(_heldFor);
+      if (_disposed) return;
+      held = null;
+      _notify();
+    }
+    await _wait(300);
     if (_disposed) return;
     if (landing != null) {
       landing = null;
@@ -858,7 +877,7 @@ class GameController extends ChangeNotifier {
   }
 
   void _clearEventLater(int id) {
-    Future<void>.delayed(_duration(1500), () {
+    Future<void>.delayed(pastraTime, () {
       if (_disposed || pastraEvent?.id != id) return;
       pastraEvent = null;
       notifyListeners();
@@ -1128,7 +1147,7 @@ class GameController extends ChangeNotifier {
         }
       }
     }
-    await _applyView(next, ev, landingCard);
+    await _applyView(next, ev, landingCard, animate);
   }
 
   int _openingRound = -1;
@@ -1149,9 +1168,10 @@ class GameController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _applyView(GameState next, Map<String, dynamic>? ev, int? landingCard) async {
+  Future<void> _applyView(GameState next, Map<String, dynamic>? ev, int? landingCard, bool animate) async {
     if (_disposed) return;
     next = _stabilize(next, _state);
+    final lying = List<int>.of(_state.table);
     final wasOver = _state.phase == GamePhase.gameOver;
     final turnChanged = next.current != _state.current ||
         next.cardsInHands != _state.cardsInHands ||
@@ -1188,6 +1208,13 @@ class GameController extends ChangeNotifier {
           jack: moved is num && Cards.isJack(moved.toInt()),
         );
         pastraEvent = event;
+        // Its cards stay in the middle for it, like on the host (not after a
+        // reconnect, when they were not there).
+        if (animate && moved is num && lying.isNotEmpty) {
+          final play = PendingPlay(event.seat, moved.toInt(), lying);
+          final taken = <int>{for (final pile in _state.piles) ...pile};
+          if (taken.contains(play.card) && taken.containsAll(lying)) held = play;
+        }
         SoundFx.instance.play(event.jack ? Sfx.jackPastra : Sfx.pastra);
         if (settings.haptics) Haptics.big();
         _clearEventLater(event.id);
@@ -1230,15 +1257,26 @@ class GameController extends ChangeNotifier {
     readyDeadline = _state.phase == GamePhase.roundOver && left is num
         ? DateTime.now().add(Duration(milliseconds: left.toInt()))
         : null;
-    if (_state.phase == GamePhase.playing && turnChanged) {
+    void newTurn() {
+      if (_state.phase != GamePhase.playing || !turnChanged) return;
       turnId++;
       if (_state.current == humanSeat) SoundFx.instance.play(Sfx.turn, volume: 0.7);
     }
+
+    // After a pastra the next turn starts when its cards are gone.
+    if (held == null) newTurn();
     if (_state.phase == GamePhase.gameOver && !wasOver) {
       SoundFx.instance.play(_state.winner == 0 ? Sfx.win : Sfx.lose);
       _recordGuestGame();
     }
     _notify();
+    if (held != null) {
+      await _wait(_heldFor);
+      if (_disposed) return;
+      held = null;
+      newTurn();
+      _notify();
+    }
     if (reveal) await _guestReveal();
     if (landingCard != null) {
       // Non-blocking: the next queued view must not wait for the landing flag.

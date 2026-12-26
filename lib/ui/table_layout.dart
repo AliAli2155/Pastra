@@ -114,6 +114,9 @@ class TableLayout {
   /// table (the painter of the table uses the same).
   static const double cornerFactor = 0.14;
 
+  /// How much the two cards of a pastra grow at most while it is celebrated.
+  static const double heldGrowth = 1.4;
+
   static double scaleFor(Size size) => min(size.width / 844, size.height / 390).clamp(1.0, 2.0).toDouble();
 
   /// Opening cards side by side: each starts this far (in card widths) to
@@ -136,6 +139,7 @@ class TableLayout {
     required Set<int> highlighted,
     int? tableShown,
     int? landing,
+    PendingPlay? held,
     double scale = 1,
   }) {
     final w = size.width;
@@ -314,7 +318,8 @@ class TableLayout {
       }
     }
 
-    final table = state.table;
+    // The cards of a pastra stay where they were taken while it is celebrated.
+    final table = held?.captured ?? state.table;
     final count = table.length;
     final double tw;
     final double th;
@@ -391,18 +396,29 @@ class TableLayout {
     }
 
     // ---- the card being played onto the cards it captures
-    if (pending != null) {
+    if (pending ?? held case final play?) {
       Rect? target;
-      if (pending.captured.isNotEmpty) {
-        target = state.rules.isPile ? tableRects[table.last] : tableRects[pending.captured.first];
+      if (play.captured.isNotEmpty) {
+        target = state.rules.isPile ? tableRects[table.last] : tableRects[play.captured.first];
       }
       final base = target ?? Rect.fromCenter(center: contentRect.center, width: tw, height: th);
-      placements[pending.card] = CardPlacement(
+      placements[play.card] = CardPlacement(
         rect: Rect.fromLTWH(base.left + tw * 0.22, base.top + tw * 0.22, tw, th),
         faceUp: true,
         z: 500,
         selected: true,
       );
+      if (pending == null && play.captured.length == 1) {
+        // A pastra is celebrated right on top of its two cards: they grow a
+        // little and open like a fan, so that both are seen behind the words.
+        final grow = min(heldGrowth, max(1.0, contentRect.height * 1.04 / th));
+        final gw = tw * grow;
+        Rect at(double dx) =>
+            Rect.fromCenter(center: base.center + Offset(dx * gw, 0), width: gw, height: th * grow);
+        placements[play.captured.first] =
+            CardPlacement(rect: at(-0.42), faceUp: true, z: 499, angle: -0.1, highlighted: true);
+        placements[play.card] = CardPlacement(rect: at(0.42), faceUp: true, z: 500, angle: 0.1, highlighted: true);
+      }
     }
 
     // ---- the local player's hand

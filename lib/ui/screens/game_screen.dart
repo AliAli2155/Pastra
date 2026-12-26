@@ -34,6 +34,7 @@ import '../widgets/fullscreen_button.dart';
 import '../widgets/game_over.dart';
 import '../widgets/game_review.dart';
 import '../widgets/name_prompt.dart';
+import '../widgets/pastra_title.dart';
 import '../widgets/playing_card.dart';
 import '../widgets/quick_chat.dart';
 import '../widgets/round_summary.dart';
@@ -492,6 +493,7 @@ class _GameScreenState extends State<GameScreen> {
           highlighted: c.highlighted,
           tableShown: c.tableShown,
           landing: c.landing,
+          held: c.held,
           scale: TableLayout.scaleFor(geo.size),
         );
         _dropLine = layout.dropLine;
@@ -507,6 +509,10 @@ class _GameScreenState extends State<GameScreen> {
         final entries = layout.cards.entries.toList()..sort((a, b) => zOf(a).compareTo(zOf(b)));
         final duration = Duration(milliseconds: settings.fastAnimations ? 200 : 320);
         final event = c.pastraEvent;
+        // The cards of a pastra are not on the pile yet while it is celebrated.
+        final held = c.held;
+        final heldTeam = held == null ? -1 : GameState.teamOf(held.seat);
+        final heldCards = held == null ? 0 : held.captured.length + 1;
         // Name plates, counters and messages are not part of the tilted
         // table: they are drawn flat on top of it, where the place they
         // belong to appears on the screen.
@@ -521,6 +527,7 @@ class _GameScreenState extends State<GameScreen> {
               Positioned.fill(
                 child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: c.clearSelection),
               ),
+              _pastraReady(s, geo),
               // The table itself, leaned back: a picture made once.
               Positioned.fill(
                 child: IgnorePointer(
@@ -565,6 +572,7 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                   ),
                 ),
+              if (event != null) _pastraLight(event, layout, geo),
               // The cards lie on it. They are not drawn through the
               // perspective (slow, above all in a browser): each one is
               // placed, sized and slanted like the part of the table under it.
@@ -585,17 +593,18 @@ class _GameScreenState extends State<GameScreen> {
                 // bottom right, and a side hand may be below it.
                 _badge(screen(layout.deckRect), '${state.deck.length}', Icons.layers_outlined, onTop: true),
               for (var t = 0; t < 2; t++)
-                if (state.piles[t].isNotEmpty)
+                if (state.piles[t].length - (t == heldTeam ? heldCards : 0) case final count when count > 0)
                   _badge(
                     screen(layout.pileRects[t]),
-                    state.pastraCards[t].isEmpty
-                        ? '${state.piles[t].length}'
-                        : '${state.piles[t].length} · Π${state.pastraCards[t].length}',
+                    switch (state.pastraCards[t].length - (t == heldTeam ? 1 : 0)) {
+                      final int pastras when pastras > 0 => '$count · Π$pastras',
+                      _ => '$count',
+                    },
                     Icons.style_outlined,
                     // It bumps when captured cards arrive. A new pile's counter
                     // grows in when they first get there (all its cards were
                     // just taken: from the table, and the card that took them).
-                    bumpKey: state.piles[t].length,
+                    bumpKey: count,
                     fresh: state.piles[t].where((card) => !_gathered.containsKey(card)).length <= 1,
                   ),
               for (final entry in layout.seatRects.entries)
@@ -612,40 +621,11 @@ class _GameScreenState extends State<GameScreen> {
                   layout.seatRects.containsKey(c.lastMove!.seat) &&
                   layout.seatSides[c.lastMove!.seat] != SeatSide.top)
                 _lastMoveChip(layout, c.lastMove!, geo),
-              if (event != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: _PastraBurst(
-                      key: ValueKey<int>(event.id),
-                      center: geo.project(layout.playCenter),
-                      ours: _ours(event.seat),
-                      jack: event.jack,
-                      points: event.points,
-                    ),
-                  ),
-                ),
-              // Our pastra: confetti over the whole table.
-              if (event != null && _ours(event.seat))
-                Positioned.fill(
-                  child: IgnorePointer(child: _Confetti(key: ValueKey<int>(event.id))),
-                ),
               Positioned.fromRect(
                 rect: screen(layout.infoRect),
                 child: IgnorePointer(child: _infoLine(s)),
               ),
-              if (event != null)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Center(
-                      child: _PastraBanner(
-                        key: ValueKey<int>(event.id),
-                        title: event.jack ? s.jackPastraBanner : s.pastraBanner,
-                        subtitle: '${_seatName(s, event.seat)}  ${s.plusPoints(event.points)}',
-                        ours: _ours(event.seat),
-                      ),
-                    ),
-                  ),
-                ),
+              if (event != null) _pastraTitle(s, event, layout, geo),
               if (c.quadAlert != null)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -731,6 +711,92 @@ class _GameScreenState extends State<GameScreen> {
           ),
         );
       }),
+    );
+  }
+
+  /// Where the cards of the pastra being celebrated were seen on the screen.
+  ({int id, Rect cards})? _pastraSpot;
+
+  /// Where the cards of the pastra [event] are seen on the screen. The words
+  /// stay there while the cards already leave.
+  Rect _pastraPlace(PastraEvent event, TableLayout layout, StageGeometry geo) {
+    if (c.held case final held?) {
+      Rect? cards;
+      for (final card in <int>[held.card, ...held.captured]) {
+        if (layout.cards[card] case final place?) {
+          final rect = geo.projectRect(place.rect);
+          cards = cards?.expandToInclude(rect) ?? rect;
+        }
+      }
+      if (cards != null) _pastraSpot = (id: event.id, cards: cards);
+    }
+    final spot = _pastraSpot;
+    if (spot != null && spot.id == event.id) return spot.cards;
+    return Rect.fromCenter(center: geo.project(layout.playCenter), width: 0, height: 0);
+  }
+
+  static double _pastraMost(StageGeometry geo) => geo.size.height * 0.29;
+  static double _pastraHeight(Rect cards, StageGeometry geo) => min(cards.height * 0.95, _pastraMost(geo));
+
+  /// The words of a pastra are drawn ahead of time, while I think.
+  Widget _pastraReady(Strings s, StageGeometry geo) {
+    final rules = c.state.rules;
+    return Positioned(
+      // The cloth lies over it.
+      left: geo.size.width / 2,
+      top: geo.size.height / 2,
+      width: 24,
+      height: 2,
+      child: PastraReady(
+        height: _pastraMost(geo),
+        idle: c.isHumanTurn && _dragCard == null,
+        rtl: s.lang == 'ar',
+        words: <({String word, int points, bool ours, bool jack})>[
+          for (final ours in <bool>[true, false])
+            (word: s.pastraBanner, points: rules.pastraPoints, ours: ours, jack: false),
+          if (rules.jackOnJackPoints > 0)
+            for (final ours in <bool>[true, false])
+              (word: s.jackPastraBanner, points: rules.jackOnJackPoints, ours: ours, jack: true),
+        ],
+      ),
+    );
+  }
+
+  /// The light on the cloth under the cards of a pastra.
+  Widget _pastraLight(PastraEvent event, TableLayout layout, StageGeometry geo) {
+    final cards = _pastraPlace(event, layout, geo);
+    return Positioned.fill(
+      key: ValueKey<String>('pastra-light-${event.id}'),
+      child: IgnorePointer(
+        child: PastraLight(
+          center: cards.center,
+          radius: max(_pastraHeight(cards, geo) * 1.2, cards.width * 0.85),
+          duration: c.pastraTime,
+          ours: _ours(event.seat),
+        ),
+      ),
+    );
+  }
+
+  /// The celebration of a pastra, exactly over the cards it took.
+  Widget _pastraTitle(Strings s, PastraEvent event, TableLayout layout, StageGeometry geo) {
+    final cards = _pastraPlace(event, layout, geo);
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: PastraTitle(
+          key: ValueKey<int>(event.id),
+          center: cards.center,
+          height: _pastraHeight(cards, geo),
+          word: event.jack ? s.jackPastraBanner : s.pastraBanner,
+          points: event.points,
+          duration: c.pastraTime,
+          ours: _ours(event.seat),
+          jack: event.jack,
+          rtl: s.lang == 'ar',
+          // Against one player the colour says it.
+          name: c.isTeamGame && event.seat != GameController.humanSeat ? _seatName(s, event.seat) : null,
+        ),
+      ),
     );
   }
 
@@ -1112,7 +1178,7 @@ class _GameScreenState extends State<GameScreen> {
     Widget? sweep;
     final move = c.lastMove;
     if (move != null) {
-      if (move.captured) {
+      if (move.captured && c.held == null) {
         final team = _ours(move.seat) ? 0 : 1;
         final count = c.state.piles[team].where(_gathered.containsKey).length;
         sweep = trail(
@@ -1123,7 +1189,7 @@ class _GameScreenState extends State<GameScreen> {
           flight + Duration(milliseconds: min(count, 12) * 10),
           sweep: true,
         );
-      } else if (move.seat != GameController.humanSeat) {
+      } else if (!move.captured && move.seat != GameController.humanSeat) {
         if (layout.cards[move.card] case final placement?) {
           played[move.card] = trail(
             ValueKey<String>('trail-play-${move.id}'),
@@ -1205,7 +1271,7 @@ class _GameScreenState extends State<GameScreen> {
   /// screen ([rect]) and never outside the [area].
   Widget _seatLabel(Strings s, int seat, Rect rect, SeatSide side, Size area, {double moveCardWidth = 0}) {
     final state = c.state;
-    final active = state.phase == GamePhase.playing && state.current == seat;
+    final active = state.phase == GamePhase.playing && c.held == null && state.current == seat;
     final thinking = active && c.botThinking;
     final isPartner = c.isTeamGame && seat == 2;
     final name = _seatName(s, seat);
@@ -2188,70 +2254,6 @@ class _QuadBanner extends StatelessWidget {
   }
 }
 
-class _PastraBanner extends StatelessWidget {
-  const _PastraBanner({super.key, required this.title, required this.subtitle, this.ours = true});
-
-  final String title;
-  final String subtitle;
-
-  /// My team's pastra: gold; the other team's: coral.
-  final bool ours;
-
-  @override
-  Widget build(BuildContext context) {
-    final base = ours ? PastraColors.gold : PastraColors.coral;
-    final light = ours ? PastraColors.goldLight : const Color(0xFFFFD2C4);
-    // Pops in (the first part), then a band of light sweeps over the title
-    // once and the banner stands still.
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1100),
-      builder: (context, t, child) {
-        final pop = Curves.easeOutBack.transform(min(1.0, t / 0.45));
-        final sweep = ((t - 0.35) / 0.65).clamp(0.0, 1.0) * 1.6 - 0.3;
-        final titleStyle = TextStyle(
-          fontSize: 44,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.5,
-          height: 1.1,
-          foreground: Paint()
-            ..shader = LinearGradient(
-              colors: <Color>[base, light, Colors.white, light, base],
-              stops: <double>[
-                (sweep - 0.25).clamp(0.0, 1.0),
-                (sweep - 0.08).clamp(0.0, 1.0),
-                sweep.clamp(0.0, 1.0),
-                (sweep + 0.08).clamp(0.0, 1.0),
-                (sweep + 0.25).clamp(0.0, 1.0),
-              ],
-            ).createShader(const Rect.fromLTWH(0, 0, 340, 50)),
-        );
-        return Opacity(
-          opacity: min(1.0, t / 0.2),
-          child: Transform.scale(
-            scale: 0.55 + 0.45 * pop,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 14),
-              decoration: tabletDecoration(radius: 20, glow: ours),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(title, style: titleStyle),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 16, color: PastraColors.text2, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 /// Shakes its child briefly whenever [trigger] changes (a pastra). The child
 /// keeps its state, so card animations are not disturbed.
 class _Shake extends StatefulWidget {
@@ -2298,193 +2300,6 @@ class _ShakeState extends State<_Shake> with SingleTickerProviderStateMixin {
       },
     );
   }
-}
-
-/// A pastra: a flash of light at the pile, rays turning out of it, rings,
-/// sparks flying with short trails and the points rising. Gold for my
-/// team, coral for the other; bigger for a jack pastra. It plays once and
-/// stops.
-class _PastraBurst extends StatefulWidget {
-  const _PastraBurst({super.key, required this.center, this.ours = true, this.jack = false, this.points = 0});
-
-  final Offset center;
-  final bool ours;
-  final bool jack;
-  final int points;
-
-  @override
-  State<_PastraBurst> createState() => _PastraBurstState();
-}
-
-class _PastraBurstState extends State<_PastraBurst> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: widget.jack ? 1700 : 1400),
-  )..forward();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: CustomPaint(
-        painter: _BurstPainter(
-          _c,
-          widget.center,
-          widget.key.hashCode,
-          ours: widget.ours,
-          jack: widget.jack,
-          points: widget.points,
-        ),
-        size: Size.infinite,
-      ),
-    );
-  }
-}
-
-class _BurstPainter extends CustomPainter {
-  _BurstPainter(this.anim, this.center, int seed, {required this.ours, required this.jack, required this.points})
-      : _particles = List<_Spark>.generate(jack ? 64 : 44, (i) {
-          final r = Random(seed + i * 7919);
-          return _Spark(
-            angle: r.nextDouble() * 2 * pi,
-            speed: 110 + r.nextDouble() * (jack ? 300 : 230),
-            size: 2 + r.nextDouble() * 4,
-            hue: r.nextInt(3),
-          );
-        }),
-        super(repaint: anim);
-
-  final Animation<double> anim;
-  final Offset center;
-  final bool ours;
-  final bool jack;
-  final int points;
-  final List<_Spark> _particles;
-
-  Color get _main => ours ? PastraColors.gold : PastraColors.coral;
-
-  List<Color> get _colors => ours
-      ? const <Color>[PastraColors.gold, PastraColors.goldLight, Colors.white]
-      : const <Color>[PastraColors.coral, Color(0xFFFFD2C4), PastraColors.goldLight];
-
-  Offset _spark(_Spark p, double t) {
-    final d = p.speed * Curves.easeOutQuad.transform(t.clamp(0.0, 1.0));
-    return center + Offset(cos(p.angle) * d, sin(p.angle) * d + 150 * t * t);
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final t = anim.value;
-    if (t <= 0 || t >= 1) return;
-
-    // A flash of light at the pile.
-    if (t < 0.4) {
-      final k = t / 0.4;
-      final r = 40 + 190 * Curves.easeOutCubic.transform(k);
-      canvas.drawCircle(
-        center,
-        r,
-        Paint()
-          ..shader = RadialGradient(
-            colors: <Color>[
-              _main.withValues(alpha: 0.55 * (1 - k)),
-              _main.withValues(alpha: 0),
-            ],
-          ).createShader(Rect.fromCircle(center: center, radius: r)),
-      );
-    }
-
-    // Rays turning slowly out of the pile.
-    final rayK = t < 0.2 ? t / 0.2 : (1 - (t - 0.2) / 0.55).clamp(0.0, 1.0);
-    if (rayK > 0) {
-      final n = jack ? 18 : 12;
-      final len = 70 + 150 * Curves.easeOutCubic.transform(min(1.0, t * 2));
-      final turn = t * 0.5;
-      final ray = Paint()..color = _main.withValues(alpha: 0.22 * rayK);
-      for (var i = 0; i < n; i++) {
-        final a = turn + i * 2 * pi / n;
-        const w = 0.06;
-        canvas.drawPath(
-          Path()
-            ..moveTo(center.dx, center.dy)
-            ..lineTo(center.dx + cos(a - w) * len, center.dy + sin(a - w) * len)
-            ..lineTo(center.dx + cos(a + w) * len, center.dy + sin(a + w) * len)
-            ..close(),
-          ray,
-        );
-      }
-    }
-
-    // Rings, one after the other.
-    for (var i = 0; i < (jack ? 3 : 2); i++) {
-      final rt = ((t - i * 0.12) * 1.6).clamp(0.0, 1.0);
-      if (rt <= 0 || rt >= 1) continue;
-      final k = Curves.easeOutCubic.transform(rt);
-      canvas.drawCircle(
-        center,
-        20 + k * (130 + i * 30),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = (i == 0 ? 6 : 3) * (1 - k) + 1
-          ..color = _main.withValues(alpha: (1 - k) * 0.9),
-      );
-    }
-
-    // Sparks with a short trail and a little gravity.
-    final fade = t < 0.6 ? 1.0 : (1 - (t - 0.6) / 0.4);
-    final trail = Paint()..strokeCap = StrokeCap.round;
-    final dot = Paint();
-    for (final p in _particles) {
-      final now = _spark(p, t);
-      final before = _spark(p, max(0.0, t - 0.05));
-      final c = _colors[p.hue].withValues(alpha: fade);
-      trail
-        ..color = c.withValues(alpha: fade * 0.5)
-        ..strokeWidth = p.size * (1 - t * 0.5);
-      canvas.drawLine(before, now, trail);
-      dot.color = c;
-      canvas.drawCircle(now, p.size * (1 - t * 0.5) * 0.6, dot);
-    }
-
-    // The points rise from the pile.
-    if (points > 0 && t > 0.1) {
-      final k = ((t - 0.1) / 0.9).clamp(0.0, 1.0);
-      final alpha = k < 0.7 ? 1.0 : 1 - (k - 0.7) / 0.3;
-      final pop = Curves.easeOutBack.transform(min(1.0, k * 3));
-      final text = TextPainter(
-        text: TextSpan(
-          text: '+$points',
-          style: TextStyle(
-            fontFamily: appFont,
-            fontSize: (jack ? 30 : 26) * (0.6 + 0.4 * pop),
-            fontWeight: FontWeight.w800,
-            color: (ours ? PastraColors.goldLight : const Color(0xFFFFD2C4)).withValues(alpha: alpha),
-            shadows: <Shadow>[Shadow(color: Colors.black.withValues(alpha: 0.6 * alpha), offset: const Offset(0, 2))],
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      text.paint(canvas, center + Offset(-text.width / 2, -40 - 70 * Curves.easeOutCubic.transform(k)));
-      text.dispose();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BurstPainter oldDelegate) => false;
-}
-
-class _Spark {
-  final double angle;
-  final double speed;
-  final double size;
-  final int hue;
-
-  const _Spark({required this.angle, required this.speed, required this.size, required this.hue});
 }
 
 /// Pops in, stays for a moment, then fades out. Only the pop and the fade
@@ -2833,7 +2648,7 @@ class _OnlineClosedOverlay extends StatelessWidget {
   }
 }
 
-/// Colourful paper pieces falling over the table (our pastra).
+/// Colourful paper pieces falling over the table (we won the game).
 class _Confetti extends StatefulWidget {
   const _Confetti({super.key});
 

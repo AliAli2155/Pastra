@@ -13,6 +13,7 @@ import 'game/game_controller.dart';
 import 'game/sound.dart';
 import 'online/leaderboard.dart';
 import 'ui/fx/fx.dart';
+import 'ui/widgets/pastra_title.dart';
 import 'ui/widgets/playing_card.dart';
 
 Future<void> main() async {
@@ -30,6 +31,7 @@ Future<void> main() async {
   final settings = await AppSettings.load();
   // The pictures of the court cards that have one (before the first card).
   await CourtImages.load();
+  unawaited(PastraConfetti.load());
   // Load the sounds in the background so the first ones are not late.
   unawaited(SoundFx.instance.preload());
   GameController.onGameFinished = (s) {
