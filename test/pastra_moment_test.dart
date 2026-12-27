@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pastra/engine/cards.dart';
 import 'package:pastra/engine/game_state.dart';
@@ -15,11 +16,13 @@ import 'package:pastra/game/seats.dart';
 import 'package:pastra/l10n/strings.dart';
 import 'package:pastra/online/room_session.dart';
 import 'package:pastra/ui/ege/fly_card.dart';
+import 'package:pastra/ui/ege/table_stage.dart';
 import 'package:pastra/ui/screens/game_screen.dart';
 import 'package:pastra/ui/table_layout.dart';
 import 'package:pastra/ui/theme.dart';
 import 'package:pastra/ui/widgets/font_warmup.dart';
 import 'package:pastra/ui/widgets/pastra_title.dart';
+import 'package:pastra/ui/widgets/playing_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A pastra: the cards stay in the middle while it is celebrated, the gold
@@ -252,6 +255,124 @@ void main() {
       await pump(tester, 800);
       expect(find.byType(PastraTitle), findsOneWidget);
       expect(PastraArt.kept.toSet(), ready.toSet(), reason: 'nothing new had to be drawn');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    // A phone is turned, the bars of its browser come and go, a font arrives:
+    // the words were thrown away and drawn anew in the middle of the pastra.
+    for (final (what, before, after, fonts, wait) in <(String, Size, Size, bool, int)>[
+      ('the phone is held upright', const Size(320, 844), const Size(320, 844), false, 4000),
+      ('the phone was turned', const Size(390, 760), const Size(844, 390), false, 4000),
+      ('the bars of the browser went away', const Size(844, 250), const Size(844, 390), false, 4000),
+      ('the screen has only just grown', const Size(844, 250), const Size(844, 390), false, 40),
+      ('a font has only just arrived', const Size(844, 390), const Size(844, 390), true, 40),
+    ]) {
+      testWidgets('are not drawn anew in a pastra when $what', (tester) async {
+        PastraArt.forget();
+        tester.view.physicalSize = before;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final settings = await settingsWith();
+        final s = almostPastra();
+        final c = GameController(settings: settings, seats: SeatInfo.lineup(2, AiLevel.medium), state: s.state);
+        await tester.pumpWidget(SettingsScope(
+          settings: settings,
+          child: MaterialApp(theme: buildPastraTheme(), home: GameScreen(controller: c)),
+        ));
+        await pump(tester, 4000);
+        tester.view.physicalSize = after;
+        if (fonts) {
+          await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            SystemChannels.system.name,
+            SystemChannels.system.codec.encodeMessage(<String, Object>{'type': 'fontsChange'}),
+            null,
+          );
+        }
+        await pump(tester, wait);
+        final ready = PastraArt.kept.toSet();
+        expect(ready, hasLength(4));
+        c.playCard(s.card);
+        await pump(tester, 800);
+        expect(find.byType(PastraTitle), findsOneWidget);
+        expect(ready.containsAll(PastraArt.kept), isTrue);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
+
+    testWidgets('are drawn anew while I think once they are too small or a font has arrived', (tester) async {
+      Future<void> show(double height) => tester.pumpWidget(MaterialApp(
+            home: PastraReady(
+              height: height,
+              idle: true,
+              words: const <({String word, int points, bool ours, bool jack})>[
+                (word: 'PASTRA!', points: 10, ours: true, jack: false),
+              ],
+            ),
+          ));
+      PastraArt.forget();
+      await show(80);
+      await pump(tester, 1500);
+      final small = PastraArt.kept.single;
+      await show(200);
+      await pump(tester, 1500);
+      final large = PastraArt.kept.single;
+      expect(large.sharpness, greaterThan(small.sharpness * 2));
+      await show(80);
+      await pump(tester, 1500);
+      expect(PastraArt.kept.single, same(large), reason: 'sharp enough');
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.system.name,
+        SystemChannels.system.codec.encodeMessage(<String, Object>{'type': 'fontsChange'}),
+        null,
+      );
+      await pump(tester, 1500);
+      expect(PastraArt.kept.single, isNot(same(large)));
+    });
+
+    // Both held an iPhone up in the middle of the celebration: a picture made
+    // then, and everything the graphics chip has to draw for the first time.
+    testWidgets('come without a new card picture, after a hidden rehearsal under the cloth', (tester) async {
+      CardArt.forget();
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final settings = await settingsWith();
+      final s = almostPastra();
+      final c = GameController(settings: settings, seats: SeatInfo.lineup(2, AiLevel.medium), state: s.state);
+      await tester.pumpWidget(SettingsScope(
+        settings: settings,
+        child: MaterialApp(theme: buildPastraTheme(), home: GameScreen(controller: c)),
+      ));
+
+      Iterable<Key> scenes() => tester.allWidgets
+          .map((w) => w.key)
+          .whereType<ValueKey<String>>()
+          .where((key) => key.value.startsWith('rehearsal-'));
+      final seen = <Key>[];
+      for (var t = 0; t < 6000; t += 20) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final now = scenes().toList();
+        if (now.isEmpty) continue;
+        expect(now, hasLength(1), reason: 'one thing at a time');
+        final all = tester.allWidgets.toList();
+        expect(
+          all.indexWhere((w) => w.key == now.single),
+          lessThan(all.indexWhere((w) => w is TableCloth)),
+          reason: 'the cloth hides it',
+        );
+        seen.add(now.single);
+      }
+      expect(seen, isNotEmpty);
+      expect(seen.toSet(), hasLength(seen.length), reason: 'each is drawn in one frame only');
+      expect(scenes(), isEmpty, reason: 'nothing stays');
+
+      final made = CardArt.made;
+      c.playCard(s.card);
+      await pump(tester, 1000);
+      expect(find.byType(PastraTitle), findsOneWidget);
+      expect(CardArt.made, made);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 5));
     });

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../fx/fx.dart';
 import '../table_layout.dart';
 import '../theme.dart';
 
@@ -188,6 +189,45 @@ class TableCloth extends StatefulWidget {
   final TableTheme table;
   final Rect zone;
 
+  /// How often the table was drawn.
+  @visibleForTesting
+  static int drawings = 0;
+
+  /// Draws a table like the real one ahead of time, while nothing moves, and
+  /// throws it away: the first one costs Safari half a second (new GPU
+  /// programs for its gradients and edges), which came when a game was opened.
+  static Future<void> rehearse(TableTheme table, ui.FlutterView view) async {
+    await whenStill();
+    final ratio = view.devicePixelRatio;
+    final screen = view.physicalSize / ratio;
+    // About the room the game leaves for it under the top bar.
+    final geometry = StageGeometry.fit(Size(screen.width, screen.height * 0.85), tilted: !Fx.low.value);
+    final flat = Offset.zero & geometry.size;
+    final zone = Rect.fromCenter(center: flat.center, width: flat.width * 0.5, height: flat.height * 0.4);
+    _draw(geometry, table, zone, ratio)?.dispose();
+  }
+
+  static ui.Image? _draw(StageGeometry g, TableTheme table, Rect zone, double ratio) {
+    final width = (g.area.width * ratio).ceil();
+    final height = (g.area.height * ratio).ceil();
+    if (width <= 0 || height <= 0) return null;
+    drawings++;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(ratio);
+    // As [TableStage] shows the flat table: hung from the bottom centre of
+    // the area and leaned back about it.
+    canvas.translate(g.area.width / 2, g.area.height);
+    canvas.transform(g.matrix.storage);
+    canvas.translate(-g.size.width / 2, -g.size.height);
+    StageFeltPainter(table: table, rim: g.rim).paint(canvas, g.size);
+    canvas.translate(zone.left, zone.top);
+    const TableZonePainter(highlight: false).paint(canvas, zone.size);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
+
   @override
   State<TableCloth> createState() => _TableClothState();
 }
@@ -208,24 +248,7 @@ class _TableClothState extends State<TableCloth> {
     if (key == _key) return _image;
     _key = key;
     _image?.dispose();
-    _image = null;
-    final width = (g.area.width * ratio).ceil();
-    final height = (g.area.height * ratio).ceil();
-    if (width <= 0 || height <= 0) return null;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(ratio);
-    // As [TableStage] shows the flat table: hung from the bottom centre of
-    // the area and leaned back about it.
-    canvas.translate(g.area.width / 2, g.area.height);
-    canvas.transform(g.matrix.storage);
-    canvas.translate(-g.size.width / 2, -g.size.height);
-    StageFeltPainter(table: widget.table, rim: g.rim).paint(canvas, g.size);
-    canvas.translate(widget.zone.left, widget.zone.top);
-    const TableZonePainter(highlight: false).paint(canvas, widget.zone.size);
-    final picture = recorder.endRecording();
-    _image = picture.toImageSync(width, height);
-    picture.dispose();
-    return _image;
+    return _image = TableCloth._draw(g, widget.table, widget.zone, ratio);
   }
 
   @override

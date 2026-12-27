@@ -10,9 +10,12 @@ import 'game/app_settings.dart';
 import 'game/crash_reports.dart';
 import 'game/freeze_log.dart';
 import 'game/game_controller.dart';
+import 'game/progression.dart';
 import 'game/sound.dart';
 import 'online/leaderboard.dart';
+import 'ui/ege/table_stage.dart';
 import 'ui/fx/fx.dart';
+import 'ui/theme.dart';
 import 'ui/widgets/pastra_title.dart';
 import 'ui/widgets/playing_card.dart';
 
@@ -43,4 +46,12 @@ Future<void> main() async {
   // Preview builds: freezes are recorded (Settings > About).
   if (BuildInfo.preview) unawaited(FreezeLog.start());
   runApp(PastraApp(settings: settings));
+  // Safari (and every other browser without the WebAssembly build): what a
+  // game needs is made while the lobby stands still.
+  if (kIsWeb && !kIsWasm) unawaited(_prepareGame(settings));
+}
+
+Future<void> _prepareGame(AppSettings settings) async {
+  await TableCloth.rehearse(settings.tableTheme, WidgetsBinding.instance.platformDispatcher.views.first);
+  await CardArt.prepare(backs: <CardBackStyle>{settings.cardBack, ...Progression.backLevel.keys});
 }

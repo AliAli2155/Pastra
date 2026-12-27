@@ -113,6 +113,9 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    // No picture is made while the cards move (see CardArt.edge).
+    CardArt.edge();
+    CardArt.blank();
     final fresh = c.state.round == 1 && PastraEngine.isOpeningPosition(c.state);
     if (!c.isOnline && fresh && (widget.training || !c.settings.tutorialDone)) {
       _tutorialStep = 0;
@@ -527,7 +530,7 @@ class _GameScreenState extends State<GameScreen> {
               Positioned.fill(
                 child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: c.clearSelection),
               ),
-              _pastraReady(s, geo),
+              _pastraReady(s, layout, geo),
               // The table itself, leaned back: a picture made once.
               Positioned.fill(
                 child: IgnorePointer(
@@ -739,27 +742,83 @@ class _GameScreenState extends State<GameScreen> {
   static double _pastraHeight(Rect cards, StageGeometry geo) => min(cards.height * 0.95, _pastraMost(geo));
 
   /// The words of a pastra are drawn ahead of time, while I think.
-  Widget _pastraReady(Strings s, StageGeometry geo) {
+  Widget _pastraReady(Strings s, TableLayout layout, StageGeometry geo) {
     final rules = c.state.rules;
-    return Positioned(
-      // The cloth lies over it.
-      left: geo.size.width / 2,
-      top: geo.size.height / 2,
-      width: 24,
-      height: 2,
-      child: PastraReady(
-        height: _pastraMost(geo),
-        idle: c.isHumanTurn && _dragCard == null,
-        rtl: s.lang == 'ar',
-        words: <({String word, int points, bool ours, bool jack})>[
-          for (final ours in <bool>[true, false])
-            (word: s.pastraBanner, points: rules.pastraPoints, ours: ours, jack: false),
-          if (rules.jackOnJackPoints > 0)
+    // The cloth lies over it.
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: PastraReady(
+          height: _pastraMost(geo),
+          idle: c.isHumanTurn && _dragCard == null,
+          rtl: s.lang == 'ar',
+          words: <({String word, int points, bool ours, bool jack})>[
             for (final ours in <bool>[true, false])
-              (word: s.jackPastraBanner, points: rules.jackOnJackPoints, ours: ours, jack: true),
-        ],
+              (word: s.pastraBanner, points: rules.pastraPoints, ours: ours, jack: false),
+            if (rules.jackOnJackPoints > 0)
+              for (final ours in <bool>[true, false])
+                (word: s.jackPastraBanner, points: rules.jackOnJackPoints, ours: ours, jack: true),
+          ],
+          rehearsal: _rehearsal(s, layout, geo),
+        ),
       ),
     );
+  }
+
+  /// Everything that moves in a pastra, standing still in the middle of the
+  /// table (see [PastraReady.rehearsal]).
+  List<WidgetBuilder> _rehearsal(Strings s, TableLayout layout, StageGeometry geo) {
+    final middle = layout.playCenter;
+    WidgetBuilder words(double t) => (_) => PastraStill(
+          t: t,
+          center: geo.project(middle),
+          height: _pastraMost(geo) * 0.8,
+          word: s.pastraBanner,
+          points: c.state.rules.pastraPoints,
+          rtl: s.lang == 'ar',
+        );
+    WidgetBuilder drawn(CustomPainter painter) => (_) => CustomPaint(painter: painter, size: Size.infinite);
+    WidgetBuilder trail({required bool sweep}) => drawn(_TrailPainter(
+          const AlwaysStoppedAnimation<double>(0.5),
+          _MoveTrail(
+            geometry: geo,
+            from: middle.translate(-layout.handCardWidth, 0),
+            to: middle.translate(layout.handCardWidth, 20),
+            color: PastraColors.gold,
+            flight: Duration.zero,
+            sweep: sweep,
+          ),
+          0.6,
+        ));
+    final card = Rect.fromCenter(
+      center: middle,
+      width: layout.handCardWidth,
+      height: layout.handCardWidth * PlayingCardView.baseHeight / PlayingCardView.baseWidth,
+    );
+    WidgetBuilder goldCard(double angle) => (_) => Stack(
+          children: <Widget>[
+            Positioned.fromRect(
+              rect: card.shift(geo.project(middle) - middle),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: geo.slantAt(middle)..rotateZ(angle),
+                child: const PlayingCardView(card: 0, faceUp: true, highlighted: true),
+              ),
+            ),
+          ],
+        );
+    return <WidgetBuilder>[
+      goldCard(0),
+      goldCard(0.1),
+      // Half transparent as they come, whole, with the gleam, as they go: to
+      // the graphics chip each is something else.
+      for (final t in const <double>[0.01, 0.05, 0.1, 0.45, 0.9]) words(t),
+      drawn(PastraLight.still(geo.project(middle), _pastraMost(geo), ours: false)),
+      if (!Fx.low.value) ...<WidgetBuilder>[
+        trail(sweep: false),
+        trail(sweep: true),
+        drawn(_LandingPainter(const AlwaysStoppedAnimation<double>(0.5), geo, card, 0)),
+      ],
+    ];
   }
 
   /// The light on the cloth under the cards of a pastra.

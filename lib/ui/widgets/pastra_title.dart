@@ -2,11 +2,73 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 
 import '../fx/fx.dart';
 import '../theme.dart';
+
+/// The light, the words and the paper as they are at [t] (0..1), for the
+/// rehearsal (see [PastraReady.rehearsal]).
+class PastraStill extends StatefulWidget {
+  const PastraStill({
+    super.key,
+    required this.t,
+    required this.center,
+    required this.height,
+    required this.word,
+    required this.points,
+    this.rtl = false,
+  });
+
+  final double t;
+  final Offset center;
+  final double height;
+  final String word;
+  final int points;
+  final bool rtl;
+
+  @override
+  State<PastraStill> createState() => _PastraStillState();
+}
+
+class _PastraStillState extends State<PastraStill> {
+  _Shown? _shown;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final unit = PastraArt.unitFor(widget.height);
+    _shown ??= _Shown(
+      PastraArt.of(
+        word: widget.word,
+        points: widget.points,
+        sharpness: unit * PastraArt.ratioOf(context),
+        rtl: widget.rtl,
+        asItIs: true,
+      ),
+      unit,
+    );
+  }
+
+  @override
+  void dispose() {
+    _shown?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rich = !Fx.low.value;
+    return CustomPaint(
+      painter: PastraLight.still(widget.center, widget.height * 1.2),
+      foregroundPainter:
+          _TitlePainter(AlwaysStoppedAnimation<double>(widget.t), _shown!, widget.center, paper: rich, shine: rich),
+      size: Size.infinite,
+    );
+  }
+}
 
 /// The small light of a pastra on the cloth, under its cards (so it does not
 /// colour them): it comes up with the words and goes with them.
@@ -24,9 +86,15 @@ class PastraLight extends StatelessWidget {
   final Duration duration;
   final bool ours;
 
+  /// The light standing still, for the rehearsal.
+  static CustomPainter still(Offset center, double radius, {bool ours = true}) =>
+      _LightPainter(center, radius, _color(ours), 0.5);
+
+  static Color _color(bool ours) => ours ? const Color(0xFFFFC24A) : PastraColors.coral;
+
   @override
   Widget build(BuildContext context) {
-    final color = ours ? const Color(0xFFFFC24A) : PastraColors.coral;
+    final color = _color(ours);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: duration,
@@ -127,24 +195,12 @@ class PastraTitleState extends State<PastraTitle> with SingleTickerProviderState
       sharpness: PastraArt.unitFor(widget.height, jack: widget.jack) * PastraArt.ratioOf(context),
       rtl: widget.rtl,
       ours: widget.ours,
+      asItIs: true,
     );
     // It never reaches past the edge of the screen.
     final width = MediaQuery.sizeOf(context).width;
     final room = max(120.0, min(widget.center.dx, width - widget.center.dx) * 2 - 12);
     _shown = _Shown(art, min(PastraArt.unitFor(widget.height, jack: widget.jack), room / art.words.width));
-  }
-
-  /// A font that was still on its way (web) has arrived: once more with it.
-  void _fontsChanged() {
-    if (!mounted) return;
-    PastraArt.forget();
-    setState(_make);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
   }
 
   @override
@@ -165,7 +221,6 @@ class PastraTitleState extends State<PastraTitle> with SingleTickerProviderState
 
   @override
   void dispose() {
-    PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
     _c.dispose();
     _shown?.dispose();
     super.dispose();
@@ -254,7 +309,14 @@ class _Shown {
 /// ms). A picture is worked out when it is first drawn, so each is drawn
 /// here as a dot, under the table where nobody sees it.
 class PastraReady extends StatefulWidget {
-  const PastraReady({super.key, required this.words, required this.height, required this.idle, this.rtl = false});
+  const PastraReady({
+    super.key,
+    required this.words,
+    required this.height,
+    required this.idle,
+    this.rtl = false,
+    this.rehearsal = const <WidgetBuilder>[],
+  });
 
   final List<({String word, int points, bool ours, bool jack})> words;
 
@@ -262,6 +324,12 @@ class PastraReady extends StatefulWidget {
   final double height;
   final bool idle;
   final bool rtl;
+
+  /// What moves in a pastra, standing still. Each is drawn in one frame after
+  /// the first words are ready, hidden by the cloth: the graphics chip of a
+  /// phone prepares a program for everything it draws for the first time, and
+  /// all of them together held up the first pastra.
+  final List<WidgetBuilder> rehearsal;
 
   @override
   State<PastraReady> createState() => _PastraReadyState();
@@ -271,11 +339,27 @@ class _PastraReadyState extends State<PastraReady> {
   Timer? _timer;
   int _done = 0;
 
+  /// How much of the rehearsal is over, and what is drawn in this frame.
+  int _rehearsed = 0;
+  int? _scene;
+
+  bool get _rehearsing => _done > 0 && _rehearsed < widget.rehearsal.length;
+
   void _plan() {
-    if (_timer != null || !widget.idle || _done >= widget.words.length) return;
-    _timer = Timer(const Duration(milliseconds: 500), () {
+    if (_timer != null || !widget.idle || (!_rehearsing && _done >= widget.words.length)) return;
+    _timer = Timer(Duration(milliseconds: _rehearsing ? 80 : 500), () {
       _timer = null;
-      if (!mounted || !widget.idle || _done >= widget.words.length) return;
+      if (!mounted || !widget.idle) return;
+      if (_rehearsing) {
+        setState(() => _scene = _rehearsed++);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => _scene = null);
+          _plan();
+        });
+        return;
+      }
+      if (_done >= widget.words.length) return;
       final w = widget.words[_done];
       PastraArt.of(
         word: w.word,
@@ -289,9 +373,10 @@ class _PastraReadyState extends State<PastraReady> {
     });
   }
 
+  /// A font that was still on its way (web) has arrived: once more with it.
   void _fontsChanged() {
     if (!mounted) return;
-    PastraArt.forget();
+    PastraArt.renew();
     setState(() => _done = 0);
     _plan();
   }
@@ -306,6 +391,13 @@ class _PastraReadyState extends State<PastraReady> {
   @override
   void didUpdateWidget(PastraReady oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The phone was turned or its browser's bars went away: larger words may
+    // need sharper pictures.
+    if (oldWidget.height != widget.height ||
+        oldWidget.rtl != widget.rtl ||
+        !listEquals(oldWidget.words, widget.words)) {
+      _done = 0;
+    }
     _plan();
   }
 
@@ -317,7 +409,26 @@ class _PastraReadyState extends State<PastraReady> {
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(painter: _DotsPainter(_done)));
+  Widget build(BuildContext context) {
+    final scene = _scene;
+    return Stack(
+      children: <Widget>[
+        // Where the cloth surely covers them.
+        Center(
+          child: SizedBox(
+            width: 24,
+            height: 2,
+            child: RepaintBoundary(child: CustomPaint(painter: _DotsPainter(_done))),
+          ),
+        ),
+        if (scene != null && scene < widget.rehearsal.length)
+          Positioned.fill(
+            key: ValueKey<String>('rehearsal-$scene'),
+            child: ExcludeSemantics(child: widget.rehearsal[scene](context)),
+          ),
+      ],
+    );
+  }
 }
 
 class _DotsPainter extends CustomPainter {
@@ -366,18 +477,21 @@ class PastraArt {
   /// Pixels per point: enough for soft letters this large.
   static double ratioOf(BuildContext context) => MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
 
-  /// The picture of these words, made now only if there is none that is
-  /// sharp enough.
+  /// The picture of these words, made now if there is none that is sharp
+  /// enough (a sharper one than needed is fine). In the middle of a pastra
+  /// the one that is there is taken [asItIs]: a slightly soft picture is
+  /// better than a game that stops.
   static PastraArt of({
     required String word,
     required int points,
     required double sharpness,
     bool rtl = false,
     bool ours = true,
+    bool asItIs = false,
   }) {
     final key = '$word $points $ours';
     var art = _kept.remove(key);
-    if (art != null && (art.sharpness < sharpness * 0.8 || art.sharpness > sharpness * 2.5)) {
+    if (art != null && !asItIs && (art._old || art.sharpness < sharpness * 0.8)) {
       art.dispose();
       art = null;
     }
@@ -387,7 +501,17 @@ class PastraArt {
     return art;
   }
 
-  /// Drops every picture (new fonts have arrived).
+  /// New fonts have arrived: the next time there is time for it, every
+  /// picture is made again.
+  static void renew() {
+    for (final art in _kept.values) {
+      art._old = true;
+    }
+  }
+
+  bool _old = false;
+
+  @visibleForTesting
   static void forget() {
     for (final art in _kept.values) {
       art.dispose();

@@ -3,6 +3,18 @@ import 'package:flutter/scheduler.dart';
 
 import '../../game/freeze_log.dart';
 
+/// Waits until nothing has moved on the screen for a moment: the time for work
+/// that would hold an animation up. (Dealt cards leave one after the other, so
+/// one look between two of them is not enough.)
+Future<void> whenStill() async {
+  final scheduler = SchedulerBinding.instance;
+  for (var still = 0; still < 4;) {
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final moving = scheduler.transientCallbackCount > 0 || scheduler.hasScheduledFrame;
+    still = moving ? 0 : still + 1;
+  }
+}
+
 /// How much decoration and animation is drawn (graphics quality).
 enum FxMode { auto, high, low }
 

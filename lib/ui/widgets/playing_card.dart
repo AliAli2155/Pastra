@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../engine/cards.dart';
+import '../fx/fx.dart';
 import '../theme.dart';
 import 'suit_icon.dart';
 
@@ -72,14 +74,26 @@ class PlayingCardView extends StatelessWidget {
         if (glow) BoxShadow(color: glowColor.withValues(alpha: 0.35), spreadRadius: 10),
       ],
     );
-    final back = DecoratedBox(
-      decoration: shadow,
-      child: CardArt.picture(CardArt.back(backStyle ?? Look.back, simple: simple)),
-    );
-    final front = DecoratedBox(
-      decoration: shadow,
-      child: CardArt.picture(covered ? CardArt.blank() : CardArt.face(card, highlighted: highlighted)),
-    );
+    // Each side is only made when it is seen (a card in the deck shows none
+    // of its face).
+    Widget back() => DecoratedBox(
+          decoration: shadow,
+          child: CardArt.picture(CardArt.back(backStyle ?? Look.back, simple: simple)),
+        );
+    Widget front() {
+      final face = CardArt.picture(covered ? CardArt.blank() : CardArt.face(card));
+      return DecoratedBox(
+        decoration: shadow,
+        child: highlighted
+            ? Stack(
+                alignment: Alignment.center,
+                fit: StackFit.passthrough,
+                children: <Widget>[face, CardArt.picture(CardArt.edge())],
+              )
+            : face,
+      );
+    }
+
     return FittedBox(
       fit: BoxFit.fill,
       child: SizedBox(
@@ -99,8 +113,8 @@ class _Flip extends StatefulWidget {
 
   final bool faceUp;
   final Duration delay;
-  final Widget front;
-  final Widget back;
+  final Widget Function() front;
+  final Widget Function() back;
 
   @override
   State<_Flip> createState() => _FlipState();
@@ -141,7 +155,7 @@ class _FlipState extends State<_Flip> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  Widget _side(bool up) => up ? widget.front : widget.back;
+  Widget _side(bool up) => up ? widget.front() : widget.back();
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +208,17 @@ class CardArt {
   static final Map<int, ui.Image> _images = <int, ui.Image>{};
   static double? _ratio;
 
+  /// How many pictures there are so far.
+  @visibleForTesting
+  static int get made => _images.length;
+
+  /// How often something was drawn for them (each time an iPhone stops).
+  @visibleForTesting
+  static int drawings = 0;
+
+  @visibleForTesting
+  static void forget() => _images.clear();
+
   /// Pixels per point of a card [PlayingCardView.baseWidth] wide: about as
   /// sharp as the largest card on the screen.
   static double get ratio {
@@ -202,32 +227,110 @@ class CardArt {
     return _ratio ??= (dpr * 0.9).clamp(1.5, 2.5).toDouble();
   }
 
-  /// The face of [card] (with a gold edge when [highlighted]).
-  static ui.Image face(int card, {bool highlighted = false}) => _image(
-        card * 2 + (highlighted ? 1 : 0),
-        (canvas, size) => paintCardFace(canvas, size, card, highlighted: highlighted),
-      );
+  /// The face of [card].
+  static ui.Image face(int card) => _image(card);
+
+  /// The gold edge of a highlighted card, laid over its face. One picture for
+  /// all of them, made when the table opens: making one stops the game for a
+  /// moment on an iPhone (Safari waits until the graphics chip has handed
+  /// back its pixels), which must not happen while cards move.
+  static ui.Image edge() => _image(_edge);
 
   /// A back in [style]; [simple] without its pattern.
-  static ui.Image back(CardBackStyle style, {bool simple = false}) =>
-      _image(1000 + style.index * 2 + (simple ? 1 : 0), CardBackPainter(style, simple).paint);
+  static ui.Image back(CardBackStyle style, {bool simple = false}) => _image(_backKey(style, simple));
 
   /// A face-up card seen from the side of a pile: just the cream card.
-  static ui.Image blank() => _image(2000, _paintBlank);
+  static ui.Image blank() => _image(_blank);
 
-  static ui.Image _image(int key, void Function(Canvas canvas, Size size) paint) {
-    return _images[key] ??= () {
-      const size = Size(PlayingCardView.baseWidth, PlayingCardView.baseHeight);
-      final r = ratio;
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)..scale(r);
-      paint(canvas, size);
-      final picture = recorder.endRecording();
-      final image = picture.toImageSync((size.width * r).ceil(), (size.height * r).ceil());
-      picture.dispose();
-      return image;
-    }();
+  // The keys of the pictures: a face has the number of its card.
+  static const int _backs = 1000;
+  static const int _blank = 2000;
+  static const int _edge = 2001;
+  static int _backKey(CardBackStyle style, bool simple) => _backs + style.index * 2 + (simple ? 1 : 0);
+
+  static void _paint(int key, Canvas canvas, Size size) {
+    if (key == _blank) {
+      _paintBlank(canvas, size);
+    } else if (key == _edge) {
+      _paintEdge(canvas, size, highlighted: true);
+    } else if (key >= _backs) {
+      final back = key - _backs;
+      CardBackPainter(CardBackStyle.values[back ~/ 2], back.isOdd).paint(canvas, size);
+    } else {
+      paintCardFace(canvas, size, key);
+    }
   }
+
+  static int get _width => (PlayingCardView.baseWidth * ratio).ceil();
+  static int get _height => (PlayingCardView.baseHeight * ratio).ceil();
+
+  static ui.Image _image(int key) => _images[key] ??= _draw(<int>[key], 1);
+
+  /// The pictures of [keys] in one, in rows of [columns].
+  static ui.Image _draw(List<int> keys, int columns) {
+    const size = Size(PlayingCardView.baseWidth, PlayingCardView.baseHeight);
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (var i = 0; i < keys.length; i++) {
+      canvas
+        ..save()
+        ..translate((i % columns * _width).toDouble(), (i ~/ columns * _height).toDouble())
+        ..scale(ratio);
+      _paint(keys[i], canvas, size);
+      canvas.restore();
+    }
+    final picture = recorder.endRecording();
+    drawings++;
+    final image = picture.toImageSync(columns * _width, (keys.length / columns).ceil() * _height);
+    picture.dispose();
+    return image;
+  }
+
+  /// Makes the pictures of all cards and of these [backs] ahead of time, for
+  /// iPhones (see [edge]): one by one, the first table kept Safari standing
+  /// still for two seconds. Here [_onSheet] of them are drawn as one picture,
+  /// which is read back once and cut up, each sheet while nothing moves
+  /// ([whenStill]). A picture needed earlier is made alone.
+  static Future<void> prepare({required Iterable<CardBackStyle> backs}) async {
+    final wanted = <int>[
+      for (final style in backs)
+        for (final simple in <bool>[false, true]) _backKey(style, simple),
+      _blank,
+      _edge,
+      for (var card = 0; card < 52; card++) card,
+    ];
+    while (true) {
+      await whenStill();
+      final keys = wanted.where((key) => !_images.containsKey(key)).take(_onSheet).toList();
+      if (keys.isEmpty) return;
+      final sheet = _draw(keys, _columns);
+      final data = await sheet.toByteData();
+      final stride = sheet.width * 4;
+      sheet.dispose();
+      if (data == null) return;
+      final pixels = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final row = _width * 4;
+      for (var i = 0; i < keys.length; i++) {
+        final start = i ~/ _columns * _height * stride + i % _columns * row;
+        final own = Uint8List(row * _height);
+        for (var y = 0; y < _height; y++) {
+          own.setRange(y * row, (y + 1) * row, pixels, start + y * stride);
+        }
+        final made = Completer<ui.Image>();
+        ui.decodeImageFromPixels(own, _width, _height, ui.PixelFormat.rgba8888, made.complete);
+        final image = await made.future;
+        // Made alone in the meantime, and shown already.
+        if (_images.containsKey(keys[i])) {
+          image.dispose();
+        } else {
+          _images[keys[i]] = image;
+        }
+      }
+    }
+  }
+
+  static const int _columns = 4;
+  static const int _onSheet = 16;
 
   /// Shows [image] filling the space it is given.
   static Widget picture(ui.Image image) => RawImage(
@@ -341,6 +444,17 @@ const Map<int, List<List<double>>> _pips = <int, List<List<double>>>{
   10: [[0.0, 0.0], [1.0, 0.0], [0.5, 0.167], [0.0, 0.333], [1.0, 0.333], [0.0, 0.667], [1.0, 0.667], [0.5, 0.833], [0.0, 1.0], [1.0, 1.0]],
 };
 
+/// The fine edge of a card, or the gold one of a [highlighted] card.
+void _paintEdge(Canvas canvas, Size size, {required bool highlighted}) {
+  final outer = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.width * 0.08));
+  final edge = highlighted ? max(1.5, size.width * 0.035) : 1.0;
+  canvas.drawDRRect(
+    outer,
+    outer.deflate(edge),
+    Paint()..color = highlighted ? PastraColors.gold : const Color(0xFFD8D0BE),
+  );
+}
+
 /// Draws the face of [card] filling [size]: a cream card with a fine edge
 /// (gold when [highlighted]), the rank and suit in two corners and the pips,
 /// a large suit (ace) or the court artwork (J, Q, K) in the middle.
@@ -352,8 +466,6 @@ void paintCardFace(Canvas canvas, Size size, int card, {bool highlighted = false
   final rank = Cards.rank(card);
 
   final outer = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(w * 0.08));
-  final edge = highlighted ? max(1.5, w * 0.035) : 1.0;
-  final edgePaint = Paint()..color = highlighted ? PastraColors.gold : const Color(0xFFD8D0BE);
 
   // A card with a picture (see CourtImages): the whole face is the picture,
   // its white turned into the cream of the other cards.
@@ -370,7 +482,7 @@ void paintCardFace(Canvas canvas, Size size, int card, {bool highlighted = false
         ..colorFilter = const ColorFilter.mode(PastraColors.cream, BlendMode.multiply),
     );
     canvas.restore();
-    canvas.drawDRRect(outer, outer.deflate(edge), edgePaint);
+    _paintEdge(canvas, size, highlighted: highlighted);
     return;
   }
 
@@ -383,7 +495,7 @@ void paintCardFace(Canvas canvas, Size size, int card, {bool highlighted = false
         colors: <Color>[PastraColors.cream, Color(0xFFF4EFE3)],
       ).createShader(Offset.zero & size),
   );
-  canvas.drawDRRect(outer, outer.deflate(edge), edgePaint);
+  _paintEdge(canvas, size, highlighted: highlighted);
 
   void suitAt(Offset topLeft, double s, {bool turned = false}) {
     canvas.save();

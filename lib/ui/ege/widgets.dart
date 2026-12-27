@@ -21,7 +21,10 @@ BoxDecoration plateDecoration({double radius = 12, bool glow = false, double edg
     ),
     boxShadow: <BoxShadow>[
       BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3)),
-      if (glow) BoxShadow(color: PastraColors.gold.withValues(alpha: 0.35), blurRadius: 14),
+      // Always there, seen or not: a plate that lights up or goes dark then
+      // fades its colour only. A blur that changes in every frame made phones
+      // prepare a new program for each step (the table stood still).
+      BoxShadow(color: PastraColors.gold.withValues(alpha: glow ? 0.35 : 0), blurRadius: 14),
     ],
   );
 }
