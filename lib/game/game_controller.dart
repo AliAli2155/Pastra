@@ -149,11 +149,9 @@ class GameController extends ChangeNotifier {
   static const int humanSeat = 0;
 
   factory GameController.newGame(AppSettings settings, {required int players, required AiLevel level}) {
-    final seed = DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
     final state = PastraEngine.newGame(
       rules: settings.rules,
       numPlayers: players,
-      seed: seed,
     );
     return GameController(
       settings: settings,
@@ -169,8 +167,7 @@ class GameController extends ChangeNotifier {
     required int botIndex,
     PastraRules? rules,
   }) {
-    final seed = DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
-    final state = PastraEngine.newGame(rules: rules ?? settings.rules, numPlayers: 2, seed: seed);
+    final state = PastraEngine.newGame(rules: rules ?? settings.rules, numPlayers: 2);
     return GameController(
       settings: settings,
       seats: <SeatInfo>[const SeatInfo.human(), SeatInfo.bot(level, botIndex)],
@@ -183,14 +180,12 @@ class GameController extends ChangeNotifier {
   /// local player, who sits on seat 0).
   /// The same table again: the bots of a game in the match history.
   factory GameController.rematch(AppSettings settings, MatchRecord record) {
-    final seed = DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
-    final state = PastraEngine.newGame(rules: settings.rules, numPlayers: record.players, seed: seed);
+    final state = PastraEngine.newGame(rules: settings.rules, numPlayers: record.players);
     return GameController(settings: settings, seats: record.rematchSeats(), state: state);
   }
 
   factory GameController.cupLocal(AppSettings settings, {required List<SeatInfo> seats, required PastraRules rules}) {
-    final seed = DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
-    final state = PastraEngine.newGame(rules: rules, numPlayers: seats.length, seed: seed);
+    final state = PastraEngine.newGame(rules: rules, numPlayers: seats.length);
     return GameController(settings: settings, seats: seats, state: state, tournament: true);
   }
 

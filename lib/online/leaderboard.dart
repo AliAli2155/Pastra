@@ -9,6 +9,7 @@ import '../game/avatar_pic.dart';
 import '../game/progression.dart';
 import '../game/seasons.dart';
 import 'online_service.dart';
+import 'raw.dart';
 
 /// One row of the online leaderboard (`leaderboard/<uid>`).
 class LeaderEntry {
@@ -45,25 +46,27 @@ class LeaderEntry {
 
   /// Turns the raw `leaderboard` node into a ranking: most XP first, then
   /// most wins, then name. Rows with broken data are skipped.
-  static List<LeaderEntry> parseAll(Object? value) {
+  /// With [until] (server time) without the rows written after it.
+  static List<LeaderEntry> parseAll(Object? value, {int? until}) {
     if (value is! Map) return const <LeaderEntry>[];
     final out = <LeaderEntry>[];
     value.forEach((key, raw) {
       if (raw is! Map) return;
       final xp = raw['xp'];
       if (xp is! num || xp < 0) return;
+      if (until != null && rawInt(raw['updated']) > until) return;
       final name = cleanName(raw['name']);
       out.add(
         LeaderEntry(
           uid: '$key',
           name: name,
           xp: xp.toInt(),
-          wins: (raw['wins'] as num?)?.toInt() ?? 0,
-          games: (raw['games'] as num?)?.toInt() ?? 0,
+          wins: rawInt(raw['wins']),
+          games: rawInt(raw['games']),
           frame: AvatarFrame.values.where((f) => f.name == raw['frame']).firstOrNull ?? AvatarFrame.none,
           pic: AvatarPic.byName(raw['pic']),
-          storedLevel: (raw['lvl'] as num?)?.toInt(),
-          tag: raw['tag'] is String ? raw['tag'] as String : '',
+          storedLevel: raw['lvl'] is num ? rawInt(raw['lvl']) : null,
+          tag: rawText(raw['tag']),
         ),
       );
     });
@@ -83,8 +86,6 @@ class LeaderEntry {
 class Leaderboard {
   Leaderboard._();
 
-  static const int maxNameLength = 16;
-
   /// Whether the local player gets a row: they chose to appear on the board
   /// and played at least one game (just opening the board writes nothing).
   static bool wantsRow(AppSettings settings) => settings.showOnLeaderboard && settings.gamesPlayed > 0;
@@ -101,15 +102,19 @@ class Leaderboard {
       if (name.length > maxNameLength) name = name.substring(0, maxNameLength);
       // The database only accepts believable steps (see the rules: at most
       // [maxXpStep] XP and [maxGameStep] games per update, one update every
-      // [minGap]), so a changed saved game cannot jump to the top. A player
-      // who is further ahead locally catches up a step per game.
+      // [minGap], [maxXpDay] XP a day), so a changed saved game cannot jump to
+      // the top. A player who is further ahead locally catches up a step per
+      // game.
+      final today = dayOf(OnlineService.serverNow);
       final lb = OnlineService.ref('leaderboard/${OnlineService.uid}');
       final old = await _row(lb);
       if (_tooSoon(old)) return;
-      final games = _clampGames(settings.gamesPlayed, old);
+      final games = clampGames(settings.gamesPlayed, old);
       await lb.set(<String, Object?>{
         'name': name,
-        'xp': _clampXp(settings.xp, games, old),
+        'xp': clampXp(settings.xp, games, old, dayStart(old, today)),
+        'd': today,
+        'dx': dayStart(old, today),
         'wins': min(settings.gamesWon, games),
         'games': games,
         'frame': settings.avatarFrame.name,
@@ -122,10 +127,12 @@ class Leaderboard {
         final sr = OnlineService.ref('seasons/${settings.season}/${OnlineService.uid}');
         final sold = await _row(sr);
         if (_tooSoon(sold)) return;
-        final sgames = _clampGames(settings.seasonGames, sold);
+        final sgames = clampGames(settings.seasonGames, sold);
         await sr.set(<String, Object?>{
           'name': name,
-          'xp': _clampXp(settings.seasonXp, sgames, sold),
+          'xp': clampXp(settings.seasonXp, sgames, sold, dayStart(sold, today)),
+          'd': today,
+          'dx': dayStart(sold, today),
           'wins': min(settings.seasonWins, sgames),
           'games': sgames,
           'lvl': settings.playerLevel,
@@ -146,12 +153,29 @@ class Leaderboard {
   static const int xpBase = 3000;
   static const Duration minGap = Duration(seconds: 10);
 
+  /// Most XP a row can gain in a day (UTC): about 25 won games against the
+  /// strongest computer. A first row is a day's play at most, so taking the
+  /// row away and coming back is no way around it.
+  static const int maxXpDay = 5000;
+
+  /// Most games of a first row.
+  static const int firstGames = 200;
+
+  /// Start of the day (UTC) of server time [now]; `d` in the row.
+  @visibleForTesting
+  static int dayOf(int now) => now - now % Duration.millisecondsPerDay;
+
+  /// The XP the row had when the day began (`dx` in the row).
+  @visibleForTesting
+  static int dayStart(Map<Object?, Object?>? old, int today) =>
+      old == null ? 0 : (_int(old, 'd') == today ? _int(old, 'dx') : _int(old, 'xp'));
+
   static Future<Map<Object?, Object?>?> _row(DatabaseReference ref) async {
     final v = (await ref.once().timeout(const Duration(seconds: 8))).snapshot.value;
     return v is Map ? v : null;
   }
 
-  static int _int(Map<Object?, Object?>? row, String key) => (row?[key] as num?)?.toInt() ?? 0;
+  static int _int(Map<Object?, Object?>? row, String key) => rawInt(row?[key]);
 
   static bool _tooSoon(Map<Object?, Object?>? old) => isTooSoon(old, OnlineService.serverNow);
 
@@ -160,19 +184,17 @@ class Leaderboard {
   static bool isTooSoon(Map<Object?, Object?>? old, int now) =>
       old != null && now - _int(old, 'updated') < minGap.inMilliseconds + 500;
 
-  static int _clampGames(int local, Map<Object?, Object?>? old) => clampGames(local, old);
-
-  static int _clampXp(int local, int games, Map<Object?, Object?>? old) => clampXp(local, games, old);
-
-  /// Games to publish: at most [maxGameStep] more than the stored row.
+  /// Games to publish: at most [maxGameStep] more than the stored row, at
+  /// most [firstGames] without one.
   @visibleForTesting
   static int clampGames(int local, Map<Object?, Object?>? old) =>
-      old == null ? local : min(local, _int(old, 'games') + maxGameStep);
+      min(local, old == null ? firstGames : _int(old, 'games') + maxGameStep);
 
-  /// XP to publish: believable for the games played and a limited step up.
+  /// XP to publish: believable for the games played, a limited step up, and
+  /// only so much more than the [start] of the day.
   @visibleForTesting
-  static int clampXp(int local, int games, Map<Object?, Object?>? old) {
-    var xp = min(local, games * xpPerGame + xpBase);
+  static int clampXp(int local, int games, Map<Object?, Object?>? old, int start) {
+    var xp = min(min(local, games * xpPerGame + xpBase), start + maxXpDay);
     if (old != null) xp = min(xp, _int(old, 'xp') + maxXpStep);
     return max(0, xp);
   }
@@ -191,7 +213,10 @@ class Leaderboard {
     final problem = await OnlineService.ensureReady();
     if (problem != null) throw StateError(problem);
     final event = await OnlineService.ref('seasons/$id').orderByChild('xp').limitToLast(limit).once().timeout(const Duration(seconds: 10));
-    return LeaderEntry.parseAll(event.snapshot.value).take(limit).toList();
+    // The ranking of a finished season stays as it was (a minute for the last
+    // games on their way).
+    final end = Seasons.endOf(id).millisecondsSinceEpoch + 60000;
+    return LeaderEntry.parseAll(event.snapshot.value, until: end).take(limit).toList();
   }
 
   /// Gives the badge of a finished season the player took part in. Returns

@@ -1,8 +1,8 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 /// Online tournaments ("cups") without a server: every device computes the
-/// same bracket from the same data (the registrations and the results
-/// written so far), so nobody has to organise them.
+/// same bracket from the same data (the registrations and what the players
+/// reported so far), so nobody has to organise them.
 ///
 /// * Scheduled cups ([CupType.scheduled]) start at fixed times; a friends
 ///   cup starts when its creator presses Start. The start time is the cut:
@@ -10,11 +10,13 @@ import 'dart:math' show max;
 /// * Players play in groups of [CupRules.size] by registration order
 ///   (players 9–16 form a second bracket at the same time, and so on, up to
 ///   [CupRules.maxGroups]); empty places get bots.
-/// * A match whose players are known is "ready"; its result is written by
-///   the players. Bots against bots are decided by a seeded coin, the same on
-///   every device.
-/// * Nobody there after [CupRules.noShow]: that side loses; a match that
-///   takes longer than the cup's timeout is decided (see [CupBracket.claims]).
+/// * A match whose players are known is "ready"; its players report how it
+///   ended, each for themselves (nobody can write for somebody else), and
+///   [CupBracket.compute] says which report counts. Bots against bots are
+///   decided by a seeded coin, the same on every device.
+/// * Nobody there after [CupRules.noShow]: that side loses (see
+///   [CupBracket.absences]); a match that takes longer than the cup's timeout
+///   is decided by a seeded coin.
 class CupRules {
   CupRules._();
 
@@ -26,6 +28,9 @@ class CupRules {
   static const int maxGroups = 12;
 
   static const Duration noShow = Duration(seconds: 90);
+
+  /// How long the host of a match has to answer a guest who says they won.
+  static const Duration confirm = Duration(seconds: 60);
 }
 
 /// A kind of cup.
@@ -155,9 +160,12 @@ class CupSignup {
   final int time;
 }
 
-/// A written result.
-class CupResult {
-  const CupResult(this.winner, this.time);
+/// How a match ended, as one player reports it.
+class CupReport {
+  const CupReport(this.uid, this.winner, this.time);
+
+  /// Who says so.
+  final String uid;
 
   /// Bracket position of the winner.
   final int winner;
@@ -212,13 +220,13 @@ class CupMatch {
   bool involves(int position) => a == position || b == position;
 }
 
-/// A result this device should write because the rules decide the match
-/// (no-show or timeout).
-class CupClaim {
-  const CupClaim(this.matchId, this.winner);
+/// A player who did not come to their match: every device that sees it
+/// reports it (the database only takes it when they really are away).
+class CupAbsence {
+  const CupAbsence(this.matchId, this.uid);
 
   final String matchId;
-  final int winner;
+  final String uid;
 }
 
 class CupBracket {
@@ -321,12 +329,17 @@ class CupBracket {
     ];
   }
 
-  /// Works out every match from the places and the written results.
+  /// Works out every match from the places and what was reported until [now]:
+  /// [reports] by match, and [gone] (by match and absent player: when others
+  /// saw that they were away). See [_decide] for what counts.
   static CupBracket compute({
     required int start,
     int group = 0,
     required List<CupEntrant> entrants,
-    required Map<String, CupResult> results,
+    required Map<String, List<CupReport>> reports,
+    required Map<String, Map<String, List<int>>> gone,
+    required int now,
+    required Duration timeout,
   }) {
     final rounds = <List<CupMatch>>[];
     // Sides of the next round and when they became known.
@@ -347,15 +360,26 @@ class CupBracket {
           continue;
         }
         final readyAt = max(known[2 * i]!, known[2 * i + 1]!);
-        final written = results[id];
         int? winner;
         int? doneAt;
-        if (written != null && (written.winner == a || written.winner == b)) {
-          winner = written.winner;
-          doneAt = max(written.time, readyAt);
-        } else if (entrants[a].isBot && entrants[b].isBot) {
+        if (entrants[a].isBot && entrants[b].isBot) {
           winner = CupRandom(_seed(start, id)).nextBool() ? a : b;
           doneAt = readyAt;
+        } else {
+          final end = _decide(
+            entrants,
+            a,
+            b,
+            readyAt,
+            reports[id] ?? const <CupReport>[],
+            gone[id] ?? const <String, List<int>>{},
+            readyAt + timeout.inMilliseconds,
+            () => CupRandom(_seed(start, '${id}timeout')).nextBool() ? a : b,
+          );
+          if (end.time <= now) {
+            winner = end.winner;
+            doneAt = end.time;
+          }
         }
         round.add(
           CupMatch(
@@ -380,34 +404,81 @@ class CupBracket {
     return CupBracket._(start, group, entrants, rounds);
   }
 
-  /// Results the rules decide, for ready matches without a result:
-  /// * after [CupRules.noShow], a side with nobody there loses (to bots or
-  ///   to a side that is there);
-  /// * after [timeout], the side that is there wins, or a seeded coin
-  ///   decides.
-  /// [present] are the uids of the players that are on the cup screen.
-  List<CupClaim> claims(int now, Set<String> present, {required Duration timeout}) {
-    final out = <CupClaim>[];
-    bool here(int p) => entrants[p].isBot || entrants[p].members.any((m) => !m.isBot && present.contains(m.uid));
-    for (final round in matches) {
-      for (final m in round) {
-        if (m.status != CupMatchStatus.ready) continue;
-        final a = m.a!;
-        final b = m.b!;
-        final waited = now - m.readyAt!;
-        if (waited >= timeout.inMilliseconds) {
-          final winner = here(a) && !here(b)
-              ? a
-              : here(b) && !here(a)
-                  ? b
-                  : (CupRandom(_seed(start, '${m.id}timeout')).nextBool() ? a : b);
-          out.add(CupClaim(m.id, winner));
-        } else if (waited >= CupRules.noShow.inMilliseconds && here(a) != here(b)) {
-          out.add(CupClaim(m.id, here(a) ? a : b));
-        }
+  /// What decides the match of [a] and [b], and when: whatever comes first of
+  /// * the word of its host (seat 0 of [seating]: the game runs on their
+  ///   device), or of a player who admits that the other side won;
+  /// * the word of a guest that their own side won, when the host does not
+  ///   say otherwise within [CupRules.confirm]. A partner of the host only
+  ///   repeats what the host says, so that does not count;
+  /// * one side is not there: all its players were seen away once
+  ///   [CupRules.noShow] was over;
+  /// * [limit]: a [coin], the same on every device.
+  ///
+  /// Only the players of the match count, and nothing from before it was
+  /// ready ([readyAt]).
+  static ({int winner, int time}) _decide(
+    List<CupEntrant> entrants,
+    int a,
+    int b,
+    int readyAt,
+    List<CupReport> reports,
+    Map<String, List<int>> gone,
+    int limit,
+    int Function() coin,
+  ) {
+    ({int winner, int time})? first;
+    void at(int time, int winner) {
+      if (time >= readyAt && time < limit && (first == null || time < first!.time)) first = (winner: winner, time: time);
+    }
+
+    final host = seating(entrants[a], entrants[b]).first.uid!;
+    final hostSide = entrants[a].has(host) ? a : b;
+    for (final r in reports) {
+      if (r.time < readyAt || (r.winner != a && r.winner != b)) continue;
+      final side = entrants[a].has(r.uid) ? a : (entrants[b].has(r.uid) ? b : -1);
+      if (side < 0) continue;
+      if (r.uid == host || r.winner != side) {
+        at(r.time, r.winner);
+      } else if (side != hostSide) {
+        at(r.time + CupRules.confirm.inMilliseconds, r.winner);
       }
     }
-    return out;
+    final due = readyAt + CupRules.noShow.inMilliseconds;
+    for (final (side, other) in <(int, int)>[(a, b), (b, a)]) {
+      if (entrants[side].isBot) continue;
+      int? left = due;
+      for (final m in entrants[side].members.where((m) => !m.isBot)) {
+        final seen = (gone[m.uid] ?? const <int>[]).where((t) => t >= due);
+        left = left == null || seen.isEmpty ? null : max(left, seen.reduce(min));
+      }
+      if (left != null) at(left, other);
+    }
+    return first ?? (winner: coin(), time: limit);
+  }
+
+  /// The players to report as absent at [now]: a ready match waits for a side
+  /// of which nobody is there, [CupRules.noShow] is over. [present] are the
+  /// uids of the players that are on the cup screen.
+  List<CupAbsence> absences(int now, Set<String> present) => <CupAbsence>[
+        for (final round in matches)
+          for (final m in round)
+            if (m.status == CupMatchStatus.ready && now - m.readyAt! >= CupRules.noShow.inMilliseconds)
+              for (final side in <int>[m.a!, m.b!])
+                if (!entrants[side].members.any((p) => present.contains(p.uid)))
+                  for (final p in entrants[side].members)
+                    if (p.uid case final String uid) CupAbsence(m.id, uid),
+      ];
+
+  /// Is [uid] the host of [m] (its game runs on their device)?
+  bool hosts(String uid, CupMatch m) => seating(entrants[m.a!], entrants[m.b!]).first.uid == uid;
+
+  /// A guest of [m] said that their side won, and the host has not answered.
+  /// The host's device does when that is not true (see [compute]).
+  bool unanswered(CupMatch m, List<CupReport> reports) {
+    final host = seating(entrants[m.a!], entrants[m.b!]).first.uid!;
+    final guests = entrants[m.a!].has(host) ? m.b! : m.a!;
+    return !reports.any((r) => r.uid == host) &&
+        reports.any((r) => r.time >= m.readyAt! && r.winner == guests && entrants[guests].has(r.uid));
   }
 
   /// Who sits where in the room of a match: the host (the first person of

@@ -37,6 +37,22 @@ void main() {
     expect(rows.single.wins, 0);
     expect(LeaderEntry.parseAll(null), isEmpty);
   });
+
+  test('rows written after the end of a season do not count in it', () {
+    final rows = LeaderEntry.parseAll(<String, Object?>{
+      'ali': <String, Object?>{'name': 'Ali', 'xp': 10, 'updated': 1000},
+      'evil': <String, Object?>{'name': 'Evil', 'xp': 5000, 'updated': 2000},
+    }, until: 1500);
+    expect(rows.map((r) => r.uid).toList(), <String>['ali']);
+  });
+
+  test('one row with wrong values does not hide the board', () {
+    final rows = LeaderEntry.parseAll(<String, Object?>{
+      'ok': <String, Object?>{'name': 'Ali', 'xp': 10},
+      'evil': <String, Object?>{'name': 5, 'xp': 5, 'wins': 'x', 'games': 'x', 'lvl': 'x', 'tag': 5, 'pic': 5, 'frame': 5},
+    });
+    expect(rows.map((r) => r.uid).toList(), <String>['ok', 'evil']);
+  });
 }
 
 void limitTests() {
@@ -44,22 +60,40 @@ void limitTests() {
     Map<Object?, Object?> row({int xp = 0, int games = 0, int updated = 0}) =>
         <Object?, Object?>{'xp': xp, 'games': games, 'updated': updated};
 
-    test('a first row is only capped by the games played', () {
+    const today = 20000 * 86400000;
+    Map<Object?, Object?> on(int d, {int xp = 0, int dx = 0, int games = 10}) =>
+        <Object?, Object?>{...row(xp: xp, games: games), 'd': d, 'dx': dx};
+
+    test('a first row starts with a day of play at most', () {
       expect(Leaderboard.clampGames(40, null), 40);
-      expect(Leaderboard.clampXp(999999, 10, null), 10 * Leaderboard.xpPerGame + Leaderboard.xpBase);
-      expect(Leaderboard.clampXp(500, 10, null), 500);
+      expect(Leaderboard.clampGames(9000000, null), Leaderboard.firstGames);
+      expect(Leaderboard.dayStart(null, today), 0);
+      expect(Leaderboard.clampXp(999999, 100, null, 0), Leaderboard.maxXpDay);
+      expect(Leaderboard.clampXp(999999, 2, null, 0), 2 * Leaderboard.xpPerGame + Leaderboard.xpBase);
+      expect(Leaderboard.clampXp(500, 10, null, 0), 500);
     });
 
     test('games and XP can only climb a step per update', () {
       final old = row(xp: 2000, games: 10);
       expect(Leaderboard.clampGames(500, old), 10 + Leaderboard.maxGameStep);
       expect(Leaderboard.clampGames(11, old), 11);
-      expect(Leaderboard.clampXp(50000, 13, old), 2000 + Leaderboard.maxXpStep);
-      expect(Leaderboard.clampXp(2100, 13, old), 2100);
+      expect(Leaderboard.clampXp(50000, 13, old, 2000), 2000 + Leaderboard.maxXpStep);
+      expect(Leaderboard.clampXp(2100, 13, old, 2000), 2100);
+    });
+
+    test('and only so much in a day', () {
+      final old = on(today, xp: 24900, dx: 20000, games: 200);
+      expect(Leaderboard.dayStart(old, today), 20000);
+      expect(Leaderboard.clampXp(30000, 201, old, 20000), 20000 + Leaderboard.maxXpDay);
+      // The next day counts from where the row stands, also a row from
+      // before there was a daily limit.
+      expect(Leaderboard.dayStart(old, today + 86400000), 24900);
+      expect(Leaderboard.dayStart(row(xp: 700), today), 700);
+      expect(Leaderboard.dayOf(today + 5000), today);
     });
 
     test('XP is never negative', () {
-      expect(Leaderboard.clampXp(-50, 0, null), 0);
+      expect(Leaderboard.clampXp(-50, 0, null, 0), 0);
     });
 
     test('updates closer than the minimum gap are refused', () {

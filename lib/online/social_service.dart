@@ -9,7 +9,9 @@ import '../game/friends.dart';
 import '../game/name_filter.dart';
 import '../l10n/strings.dart';
 import '../notifications/notification_service.dart';
+import 'claims.dart';
 import 'online_service.dart';
+import 'raw.dart';
 
 /// A player found by their code, or a friend's live status.
 class PlayerStatus {
@@ -105,8 +107,7 @@ class SocialService {
       final from = e.snapshot.key;
       if (from == null || from == me) return;
       try {
-        final u = await OnlineService.ref('users/$from').once().timeout(const Duration(seconds: 8));
-        final st = _status(from, u.snapshot.value);
+        final st = await profile(from);
         if (st == null || st.name.isEmpty || s.friends.any((f) => f.uid == from && f.favorite)) {
           await OnlineService.ref('friendAdds/$me/$from').remove();
           return;
@@ -117,7 +118,7 @@ class SocialService {
           unawaited(NotificationService.instance.friendRequest(
             from: st.name,
             title: Strings(s.language).appTitle,
-            body: '${st.name} #${st.tag}',
+            body: PlayerHandle.format(st.name, st.tag),
           ));
         }
       } catch (_) {}
@@ -195,6 +196,7 @@ class SocialService {
     if (key != s.handleKey) {
       var claimed = false;
       for (var attempt = 0; attempt < 12 && !claimed; attempt++) {
+        await Claims.handle(key, current: s.handleKey);
         final tx = await OnlineService.ref('handles/$key').runTransaction((value) {
           if (value != null && value != uid) return Transaction.abort();
           return Transaction.success(uid);
@@ -254,10 +256,61 @@ class SocialService {
     return _status(uid, u.snapshot.value);
   }
 
+  /// The profile of [uid], somebody this player may not know (a friend
+  /// request, an invitation): their name and code only when they are really
+  /// theirs, see [confirmed].
+  static Future<PlayerStatus?> profile(String uid) async {
+    final u = await OnlineService.ref('users/$uid').once().timeout(const Duration(seconds: 8));
+    final value = u.snapshot.value;
+    final st = _status(uid, value);
+    return st == null ? null : confirmed(st, await _ownerOf(_handleOf(value)));
+  }
+
+  /// The key of the name and code in the profile [v].
+  static String _handleOf(Object? v) {
+    final m = rawMap(v);
+    return PlayerHandle.keyOf(rawText(m?['name']), rawText(m?['tag']));
+  }
+
+  static Future<Object?> _ownerOf(String key) async =>
+      (await OnlineService.ref('handles/$key').once().timeout(const Duration(seconds: 8))).snapshot.value;
+
+  /// Everybody writes their own profile, so anybody could call themselves
+  /// "Ali #2155". Whose name and code it is stands in `handles` ([owner]);
+  /// anybody else is just a "Player".
+  @visibleForTesting
+  static PlayerStatus confirmed(PlayerStatus s, Object? owner) => owner == s.uid
+      ? s
+      : PlayerStatus(
+          uid: s.uid,
+          name: neutralName,
+          tag: '',
+          online: s.online,
+          seen: s.seen,
+          pic: s.pic,
+          frame: s.frame,
+          level: s.level,
+        );
+
   /// A friend's name, code and whether they are online, live.
   static Stream<PlayerStatus?> watch(String uid) async* {
     if (!enabled || await OnlineService.ensureReady() != null) return;
-    yield* OnlineService.ref('users/$uid').onValue.map((e) => _status(uid, e.snapshot.value));
+    String? checked;
+    Object? owner;
+    yield* OnlineService.ref('users/$uid').onValue.asyncMap((e) async {
+      final st = _status(uid, e.snapshot.value);
+      if (st == null) return null;
+      // A new name: once, whose it is.
+      final key = _handleOf(e.snapshot.value);
+      if (key != checked) {
+        owner = null;
+        try {
+          owner = await _ownerOf(key);
+          checked = key;
+        } catch (_) {}
+      }
+      return confirmed(st, owner);
+    });
   }
 
   static PlayerStatus? _status(String uid, Object? v) {
@@ -267,10 +320,10 @@ class SocialService {
       name: cleanName(v['name']),
       tag: '${v['tag'] ?? ''}',
       online: v['online'] == true,
-      seen: (v['seen'] as num?)?.toInt() ?? 0,
-      pic: v['pic'] is String ? v['pic'] as String : '',
-      frame: v['frame'] is String ? v['frame'] as String : '',
-      level: (v['lvl'] as num?)?.toInt() ?? 0,
+      seen: rawInt(v['seen']),
+      pic: rawText(v['pic']),
+      frame: rawText(v['frame']),
+      level: rawInt(v['lvl']),
     );
   }
 }

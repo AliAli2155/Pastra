@@ -47,13 +47,13 @@ class OnlineService {
 
   /// Keeps `path` (a boolean) true while this device is connected, and false
   /// when the connection drops. Reconnecting sets it back to true.
-  static Stream<void> keepOnline(List<String> paths) {
+  static Stream<void> keepOnline(List<String> paths, {Object offline = false}) {
     final connected = FirebaseDatabase.instance.ref('.info/connected');
     return connected.onValue.asyncMap((event) async {
       if (event.snapshot.value != true) return;
       for (final path in paths) {
         final r = FirebaseDatabase.instance.ref(path);
-        await r.onDisconnect().set(false);
+        await r.onDisconnect().set(offline);
         await r.set(true);
       }
     });

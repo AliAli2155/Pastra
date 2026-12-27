@@ -34,7 +34,7 @@ class _InviteBannerState extends State<InviteBanner> {
     super.didChangeDependencies();
     final settings = SettingsScope.of(context);
     if (_sub == null && inviteListenerEnabled && settings.friends.isNotEmpty) {
-      _sub = Invites.watch().listen(
+      _sub = Invites.watch(friends: () => settings.friends).listen(
         (list) {
           if (mounted) setState(() => _invites = list);
         },

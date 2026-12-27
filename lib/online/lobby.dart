@@ -5,6 +5,7 @@ import 'package:firebase_database/firebase_database.dart';
 import '../engine/pastra_ai.dart';
 import '../game/name_filter.dart';
 import 'online_service.dart';
+import 'raw.dart';
 
 /// A public table in the lobby (`lobby/<code>` in the database).
 class OpenTable {
@@ -37,6 +38,10 @@ class OpenTable {
   /// Tables whose host vanished without cleaning up are older than this.
   static const Duration maxAge = Duration(hours: 2);
 
+  /// A table opened later than now has a wrong date (clocks may be a little
+  /// off); it would never grow old.
+  static const Duration maxAhead = Duration(hours: 1);
+
   /// Turns the raw `lobby` node into a list: newest first, without full or
   /// stale tables and without the tables of [exceptHost] (yourself).
   static List<OpenTable> parseAll(Object? value, {required int now, String? exceptHost}) {
@@ -44,15 +49,15 @@ class OpenTable {
     final out = <OpenTable>[];
     value.forEach((key, raw) {
       if (raw is! Map) return;
-      final players = (raw['players'] as num?)?.toInt() ?? 0;
-      final joined = (raw['joined'] as num?)?.toInt() ?? 0;
-      final created = (raw['created'] as num?)?.toInt() ?? 0;
-      final host = raw['host'] as String? ?? '';
+      final players = rawInt(raw['players']);
+      final joined = rawInt(raw['joined']);
+      final created = rawInt(raw['created']);
+      final host = rawText(raw['host']);
       if (players != 2 && players != 4) return;
       if (joined >= players || joined < 1) return;
-      if (now - created > maxAge.inMilliseconds) return;
+      if (now - created > maxAge.inMilliseconds || created - now > maxAhead.inMilliseconds) return;
       if (exceptHost != null && host == exceptHost) return;
-      final levelName = raw['level'] as String? ?? AiLevel.medium.name;
+      final levelName = rawText(raw['level']);
       out.add(
         OpenTable(
           code: '$key',
@@ -62,7 +67,7 @@ class OpenTable {
           joined: joined,
           level: AiLevel.values.firstWhere((l) => l.name == levelName, orElse: () => AiLevel.medium),
           created: created,
-          stake: (raw['stake'] as num?)?.toInt() ?? 0,
+          stake: rawInt(raw['stake']),
         ),
       );
     });
@@ -79,7 +84,7 @@ class Lobby {
 
   /// Live list of open tables (not including your own).
   static Stream<List<OpenTable>> watch() => _ref.onValue.map(
-        (e) => OpenTable.parseAll(e.snapshot.value, now: DateTime.now().millisecondsSinceEpoch, exceptHost: OnlineService.uid),
+        (e) => OpenTable.parseAll(e.snapshot.value, now: OnlineService.serverNow, exceptHost: OnlineService.uid),
       );
 
   /// The open tables once; empty when the lobby cannot be read (the caller
@@ -92,7 +97,7 @@ class Lobby {
       final event = await _ref.once().timeout(const Duration(seconds: 8));
       return OpenTable.parseAll(
         event.snapshot.value,
-        now: DateTime.now().millisecondsSinceEpoch,
+        now: OnlineService.serverNow,
         exceptHost: OnlineService.uid,
       );
     } catch (_) {

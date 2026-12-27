@@ -8,11 +8,14 @@ library;
 /// Shown instead of a refused name (the neutral name of the player codes).
 const String neutralName = 'Player';
 
+/// Longest name (the database refuses longer ones).
+const int maxNameLength = 16;
+
 /// The name [raw] from the database, trimmed; [neutralName] when it is not
 /// decent, '' when there is none.
 String cleanName(Object? raw) {
   if (raw is! String) return '';
-  final name = raw.trim();
+  final name = (raw.length > maxNameLength ? raw.substring(0, maxNameLength) : raw).trim();
   return nameAllowed(name) ? name : neutralName;
 }
 

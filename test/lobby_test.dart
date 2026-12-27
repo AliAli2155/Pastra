@@ -56,6 +56,36 @@ void main() {
     expect(tables.map((t) => t.code).toList(), <String>['ok']);
   });
 
+  test('one broken entry does not hide the other tables', () {
+    for (final wrong in <Map<String, Object?>>[
+      <String, Object?>{'players': 'x'},
+      <String, Object?>{'joined': 'x'},
+      <String, Object?>{'created': 'x'},
+      <String, Object?>{'host': 5},
+      <String, Object?>{'level': 5},
+      <String, Object?>{'stake': 'x'},
+      <String, Object?>{'name': 5},
+    ]) {
+      final tables = OpenTable.parseAll(
+        <String, Object?>{'1111': entry(), '2222': <String, Object?>{...entry(host: 'evil'), ...wrong}},
+        now: now,
+      );
+      expect(tables.map((t) => t.code), contains('1111'), reason: '$wrong');
+    }
+  });
+
+  test('a table from the future is not listed, a long name is cut', () {
+    final tables = OpenTable.parseAll(
+      <String, Object?>{
+        'future': entry(created: now + const Duration(days: 2).inMilliseconds),
+        'fast clock': entry(created: now + 60000, name: 'x' * 100000),
+      },
+      now: now,
+    );
+    expect(tables.map((t) => t.code).toList(), <String>['fast clock']);
+    expect(tables.single.name, 'x' * 16);
+  });
+
   test('no lobby at all', () {
     expect(OpenTable.parseAll(null, now: now), isEmpty);
     expect(OpenTable.parseAll('x', now: now), isEmpty);

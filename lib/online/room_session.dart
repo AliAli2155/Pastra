@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 
+import '../engine/cards.dart';
 import '../engine/game_state.dart';
 import '../engine/pastra_ai.dart';
 import '../engine/pastra_engine.dart';
@@ -16,14 +17,11 @@ import '../game/game_controller.dart';
 import '../game/name_filter.dart';
 import '../game/online_link.dart';
 import '../game/seats.dart';
+import 'claims.dart';
 import 'lobby.dart';
 import 'online_service.dart';
+import 'raw.dart';
 import 'room_social.dart';
-
-Map<String, dynamic>? _map(Object? v) {
-  if (v is! Map) return null;
-  return v.map((k, x) => MapEntry('$k', x));
-}
 
 /// One seat of a room as stored in the database.
 class RoomSeat {
@@ -99,11 +97,11 @@ class RoomInfo {
 class RoomWatcher extends ChangeNotifier {
   RoomWatcher(this.code) {
     _meta = OnlineService.ref('rooms/$code/meta').onValue.listen((e) {
-      _metaValue = _map(e.snapshot.value);
+      _metaValue = rawMap(e.snapshot.value);
       _rebuild();
     });
     _seats = OnlineService.ref('rooms/$code/seats').onValue.listen((e) {
-      _seatsValue = _map(e.snapshot.value);
+      _seatsValue = rawMap(e.snapshot.value);
       _rebuild();
     });
   }
@@ -112,7 +110,7 @@ class RoomWatcher extends ChangeNotifier {
   RoomInfo info = const RoomInfo();
 
   /// What is stored for seat [i] (to move it to another seat as it is).
-  Map<String, dynamic>? seatData(int i) => _map(_seatsValue?['s$i']);
+  Map<String, dynamic>? seatData(int i) => rawMap(_seatsValue?['s$i']);
   StreamSubscription<DatabaseEvent>? _meta;
   StreamSubscription<DatabaseEvent>? _seats;
   Map<String, dynamic>? _metaValue;
@@ -233,7 +231,9 @@ class HostRoom implements OnlineLink {
 
   /// Opens the room with a fixed [code] (a tournament match): both players
   /// know the code, the host creates it and the guest joins. Taking it over
-  /// again after a reconnect is allowed for the same host.
+  /// again after a reconnect is allowed for the same host. The code ends with
+  /// the host's uid, so nobody else can open the room before them, and only
+  /// the players of the match ([seatsFor], uid by seat) can sit down in it.
   static Future<HostRoom> createWithCode(
     AppSettings settings, {
     required String code,
@@ -244,8 +244,10 @@ class HostRoom implements OnlineLink {
     AiLevel botLevel = AiLevel.medium,
     int? expectedPeople,
     DateTime? startBy,
+    Map<int, String> seatsFor = const <int, String>{},
   }) async {
     final uid = OnlineService.uid;
+    await Claims.room(code);
     final tx = await OnlineService.ref('rooms/$code/meta').runTransaction((value) {
       if (value is Map && value['host'] != uid) return Transaction.abort();
       return Transaction.success(<String, Object?>{
@@ -255,6 +257,7 @@ class HostRoom implements OnlineLink {
         'hostOnline': true,
         'level': botLevel.name,
         'turn': settings.turnSeconds,
+        if (seatsFor.isNotEmpty) 'seatsFor': <String, String>{for (final s in seatsFor.entries) 's${s.key}': s.value},
         'created': OnlineService.serverNow,
       });
     });
@@ -292,6 +295,7 @@ class HostRoom implements OnlineLink {
       final code = (1000 + rnd.nextInt(9000)).toString();
       final uid = OnlineService.uid;
       Object? taken;
+      await Claims.room(code);
       Future<TransactionResult> claim() => OnlineService.ref('rooms/$code/meta').runTransaction((value) {
         taken = value;
         if (value != null) return Transaction.abort();
@@ -346,7 +350,7 @@ class HostRoom implements OnlineLink {
           'joined': 1,
           'level': level.name,
           'stake': stake,
-          'created': DateTime.now().millisecondsSinceEpoch,
+          'created': OnlineService.serverNow,
         });
       }
       return room;
@@ -391,8 +395,7 @@ class HostRoom implements OnlineLink {
         });
       }
     }
-    final seed = DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
-    final state = PastraEngine.newGame(rules: rulesOverride ?? settings.rules, numPlayers: players, seed: seed);
+    final state = PastraEngine.newGame(rules: rulesOverride ?? settings.rules, numPlayers: players);
     final c = GameController(settings: settings, seats: seats, state: state, link: this);
     controller = c;
     for (var i = 1; i < players; i++) {
@@ -527,10 +530,10 @@ class GuestRoom implements OnlineLink {
     final code = settings.lastRoom;
     if (code == null) return null;
     try {
-      final meta = _map((await OnlineService.ref('rooms/$code/meta').once().timeout(const Duration(seconds: 8))).snapshot.value);
-      final seats = _map((await OnlineService.ref('rooms/$code/seats').once().timeout(const Duration(seconds: 8))).snapshot.value);
+      final meta = rawMap((await OnlineService.ref('rooms/$code/meta').once().timeout(const Duration(seconds: 8))).snapshot.value);
+      final seats = rawMap((await OnlineService.ref('rooms/$code/seats').once().timeout(const Duration(seconds: 8))).snapshot.value);
       final uid = OnlineService.uid;
-      final mine = seats != null && seats.values.any((s) => _map(s)?['uid'] == uid);
+      final mine = seats != null && seats.values.any((s) => rawMap(s)?['uid'] == uid);
       if (meta != null && meta['status'] == 'playing' && meta['hostOnline'] != false && mine) return code;
       settings.rememberRoom(null);
     } catch (_) {}
@@ -550,14 +553,14 @@ class GuestRoom implements OnlineLink {
     } catch (_) {
       throw const OnlineException('network');
     }
-    final meta = _map(metaSnap.value);
+    final meta = rawMap(metaSnap.value);
     if (meta == null || meta['status'] == 'closed') throw const OnlineException('notFound');
-    final players = (meta['players'] as num?)?.toInt() ?? 2;
-    final stake = (meta['stake'] as num?)?.toInt() ?? 0;
-    final seats = _map(seatsSnap.value);
+    final players = rawInt(meta['players'], 2) == 4 ? 4 : 2;
+    final stake = rawInt(meta['stake']);
+    final seats = rawMap(seatsSnap.value);
     int? mine;
     for (var i = 0; i < players; i++) {
-      if (_map(seats?['s$i'])?['uid'] == uid) mine = i;
+      if (rawMap(seats?['s$i'])?['uid'] == uid) mine = i;
     }
     if (mine == null) {
       if (meta['status'] != 'lobby') throw const OnlineException('started');
@@ -586,8 +589,7 @@ class GuestRoom implements OnlineLink {
       _hostClosed();
       return;
     }
-    // Moved to another seat (by the host): follow it. (While we move
-    // ourselves we sit on both seats for a moment: the current one wins.)
+    // Moved to another seat (by the host, or by ourselves): follow it.
     if (info.status == 'lobby') {
       final now = followSeat(info.seats, OnlineService.uid, _mySeat);
       if (now != _mySeat) _seatMoved(now);
@@ -602,7 +604,8 @@ class GuestRoom implements OnlineLink {
   }
 
   /// Takes the free seat [seat] in the waiting room (when the host allows
-  /// it): the new seat is claimed first, then the old one given back.
+  /// it) and gives the old one back, both at once: nobody may sit on two
+  /// seats. The database refuses a seat somebody else has just taken.
   Future<bool> sitAt(int seat) async {
     final info = watcher.info;
     if (_left || info.status != 'lobby' || !info.seatChoice) return false;
@@ -610,14 +613,11 @@ class GuestRoom implements OnlineLink {
     final uid = OnlineService.uid;
     final mine = watcher.seatData(_mySeat) ?? <String, dynamic>{};
     try {
-      final tx = await OnlineService.ref('rooms/$code/seats/s$seat').runTransaction((value) {
-        if (value != null) return Transaction.abort();
-        return Transaction.success(<String, Object?>{...mine, 'uid': uid, 'online': true});
-      });
-      if (!tx.committed) return false;
-      final old = _mySeat;
-      _seatMoved(seat);
-      await OnlineService.ref('rooms/$code/seats/s$old').remove();
+      if (watcher.seatData(seat) != null) return false;
+      await OnlineService.ref('rooms/$code/seats').update(
+            seatMoveUpdate(<String, dynamic>{...mine, 'uid': uid, 'online': true}, null, _mySeat, seat),
+          );
+      if (seat != _mySeat) _seatMoved(seat);
       return true;
     } catch (_) {
       return false;
@@ -723,7 +723,7 @@ class GuestRoom implements OnlineLink {
 /// anybody: opened more than a day ago. The database allows it after 24
 /// hours; the extra hour is for clocks that are a little off.
 bool roomIsStale(Object? meta, int now) {
-  final created = _map(meta)?['created'];
+  final created = rawMap(meta)?['created'];
   return created is num && now - created > const Duration(hours: 25).inMilliseconds;
 }
 
@@ -747,21 +747,18 @@ Map<String, Object?> seatMoveUpdate(Map<String, dynamic>? fromData, Map<String, 
   return <String, Object?>{'s$to': fromData, 's$from': toData};
 }
 
-int _int(Object? v, int fallback) => v is num ? v.toInt() : fallback;
-String _str(Object? v, String fallback) => v is String ? v : fallback;
-
 /// The room as stored in the database (`meta` and `seats`), read the way
 /// every screen sees it. Wrong or missing values fall back to the defaults
 /// instead of breaking the room.
 RoomInfo roomInfoFrom(Object? meta, Object? seatsValue) {
-  final m = _map(meta);
+  final m = rawMap(meta);
   if (m == null) return const RoomInfo();
-  final seatsMap = _map(seatsValue);
-  final players = _int(m['players'], 2) == 4 ? 4 : 2;
-  final levelName = _str(m['level'], AiLevel.medium.name);
+  final seatsMap = rawMap(seatsValue);
+  final players = rawInt(m['players'], 2) == 4 ? 4 : 2;
+  final levelName = rawText(m['level'], AiLevel.medium.name);
   final seats = <RoomSeat>[];
   for (var i = 0; i < players; i++) {
-    final s = _map(seatsMap?['s$i']);
+    final s = rawMap(seatsMap?['s$i']);
     seats.add(
       s == null
           ? const RoomSeat()
@@ -770,21 +767,21 @@ RoomInfo roomInfoFrom(Object? meta, Object? seatsValue) {
               name: cleanName(s['name']),
               bot: s['bot'] == true,
               online: s['online'] == true,
-              botIndex: _int(s['botIndex'], -1),
-              pic: _str(s['pic'], ''),
-              frame: _str(s['frame'], ''),
-              back: _str(s['back'], ''),
+              botIndex: rawInt(s['botIndex'], -1),
+              pic: rawText(s['pic'], ''),
+              frame: rawText(s['frame'], ''),
+              back: rawText(s['back'], ''),
             ),
     );
   }
   return RoomInfo(
     exists: true,
-    hostUid: _str(m['host'], ''),
+    hostUid: rawText(m['host'], ''),
     players: players,
-    status: _str(m['status'], 'lobby'),
+    status: rawText(m['status'], 'lobby'),
     hostOnline: m['hostOnline'] != false,
     level: AiLevel.values.firstWhere((l) => l.name == levelName, orElse: () => AiLevel.medium),
-    turnSeconds: _int(m['turn'], 0),
+    turnSeconds: rawInt(m['turn'], 0),
     standIns: <int>[
       if (m['bots'] is List)
         for (final x in m['bots'] as List)
@@ -831,16 +828,41 @@ Map<int, Map<String, Object?>> hostViews(GameController c, int version) {
 /// A guest reads the host's view [raw]: null when it is not newer than
 /// [after] (the last one shown) or cannot be read.
 ({int version, GameState state, Object? events})? readHostView(Object? raw, int after) {
-  final m = _map(raw);
+  final m = rawMap(raw);
   if (m == null) return null;
-  final v = _int(m['v'], 0);
+  final v = rawInt(m['v'], 0);
   if (v <= after) return null;
   try {
     final state = GameState.fromJson(Map<String, dynamic>.from(jsonDecode(m['s'] as String) as Map));
+    if (!_isTable(state)) return null;
     return (version: v, state: state, events: m['e']);
   } catch (_) {
     return null;
   }
+}
+
+/// Whether [s] can be shown at all: two or four seats, two teams, and only
+/// cards that exist (-1 = a hidden card, in the other hands and the deck).
+bool _isTable(GameState s) {
+  final n = s.numPlayers;
+  bool seat(int x) => x >= 0 && x < n;
+  bool cards(Iterable<int> list, {bool hidden = false}) => list.every((c) => c >= (hidden ? -1 : 0) && c < Cards.deckSize);
+  return (n == 2 || n == 4) &&
+      seat(s.current) &&
+      seat(s.dealer) &&
+      s.hands.length == n &&
+      s.piles.length == 2 &&
+      s.pastraCards.length == 2 &&
+      s.pastraPoints.length == 2 &&
+      s.pileSeat.length == 2 &&
+      s.scores.length == 2 &&
+      cards(s.hands.first) &&
+      s.hands.skip(1).every((h) => cards(h, hidden: true)) &&
+      cards(s.deck, hidden: true) &&
+      cards(s.table) &&
+      s.piles.every(cards) &&
+      s.pastraCards.every(cards) &&
+      cards(s.exposed);
 }
 
 /// Seat numbers in the host's message [raw] are the real ones; a guest on
@@ -857,7 +879,7 @@ Map<String, dynamic>? translateHostEvent(Object? raw, int mySeat, int players) {
   int? tr(Object? seat) => seat is num ? rotateSeat(seat.toInt(), mySeat, players) : null;
   final out = <String, dynamic>{};
   for (final key in <String>['move', 'pastra', 'quad']) {
-    final m = _map(ev[key]);
+    final m = rawMap(ev[key]);
     final seat = tr(m?['seat']);
     if (m != null && seat != null) out[key] = <String, dynamic>{...m, 'seat': seat};
   }
@@ -896,9 +918,9 @@ List<SeatInfo> guestSeats(RoomInfo info, int mySeat, int n) {
 /// play, or "ready" after a round. Null when it is not newer than [after]
 /// (the last one taken) or holds neither.
 ({int n, int? card, int? ready})? readSeatMessage(Object? raw, int after) {
-  final m = _map(raw);
+  final m = rawMap(raw);
   if (m == null) return null;
-  final n = _int(m['n'], 0);
+  final n = rawInt(m['n'], 0);
   final card = m['card'];
   final ready = m['ready'];
   if (n <= after || (card is! num && ready is! num)) return null;

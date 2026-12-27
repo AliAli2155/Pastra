@@ -77,7 +77,7 @@ class _FriendRequestBannerState extends State<FriendRequestBanner> {
                                 TextSpan(
                                   children: <InlineSpan>[
                                     TextSpan(text: r.name),
-                                    TextSpan(text: ' #${r.tag}', style: const TextStyle(color: PastraColors.gold)),
+                                    if (r.tag.isNotEmpty) TextSpan(text: ' #${r.tag}', style: const TextStyle(color: PastraColors.gold)),
                                   ],
                                 ),
                                 maxLines: 1,

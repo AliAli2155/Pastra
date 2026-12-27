@@ -705,4 +705,25 @@ void main() {
       c.dispose();
     });
   });
+
+  test('a guest does not take a table that cannot be: unknown cards, wrong seats', () {
+    final game = PastraEngine.newGame(rules: PastraRules.pileDefaults, numPlayers: 2, seed: 3);
+    final good = rotateStateFor(game.redactedFor(1), 1).toJson();
+    Object? view(Map<String, Object?> change) => <String, Object?>{'v': 5, 's': jsonEncode(<String, Object?>{...good, ...change})};
+    expect(readHostView(view(<String, Object?>{}), 0), isNotNull);
+    for (final change in <Map<String, Object?>>[
+      <String, Object?>{'table': <int>[77]},
+      <String, Object?>{'table': <int>[-1]},
+      <String, Object?>{'hands': <List<int>>[<int>[99, 1000], <int>[]]},
+      <String, Object?>{'hands': <List<int>>[<int>[]]},
+      <String, Object?>{'deck': <int>[-5]},
+      <String, Object?>{'piles': <List<int>>[<int>[]]},
+      <String, Object?>{'numPlayers': 3},
+      <String, Object?>{'current': 9},
+      <String, Object?>{'dealer': -2},
+      <String, Object?>{'scores': <int>[1]},
+    ]) {
+      expect(readHostView(view(change), 0), isNull, reason: '$change');
+    }
+  });
 }

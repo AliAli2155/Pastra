@@ -942,7 +942,8 @@ class AppSettings extends ChangeNotifier {
   void updateFriendInfo(String uid, {required String name, required String tag, String pic = '', String frame = ''}) {
     final list = friends;
     final i = list.indexWhere((f) => f.uid == uid);
-    if (i < 0 || name.isEmpty) return;
+    // Without a code it is not sure that the name is theirs.
+    if (i < 0 || name.isEmpty || tag.isEmpty) return;
     final f = list[i];
     if (f.name == name && f.tag == tag && f.pic == pic && f.frame == frame) return;
     list[i] = f.copyWith(name: name, tag: tag, pic: pic, frame: frame);

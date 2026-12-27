@@ -21,19 +21,32 @@ class MovePreview {
   bool get isPastra => pastraPoints > 0;
 }
 
-/// Pure game logic. Everything here is deterministic for a given state, so the
-/// same code can run on a server for online games.
+/// Pure game logic, so the same code can run on a server for online games.
+/// Apart from the shuffles of a real game (see [secret]) everything here is
+/// deterministic for a given state.
 class PastraEngine {
   PastraEngine._();
 
   static const int tableCardsAtStart = 4;
 
+  /// [GameState.seed] of a game whose cards nobody can work out: every
+  /// shuffle uses the device's secure random numbers. (A guest at an online
+  /// table could try every seed made from the clock, or any 32-bit seed, and
+  /// find the one that gives their own hand – and with it all the others.)
+  static const int secret = -1;
+
+  /// The random numbers of one shuffle: secret, or the same ones every time
+  /// for a game with a seed.
+  static Random _random(GameState s, int seed) => s.seed == secret ? Random.secure() : Random(seed);
+
   /// Creates a game and deals the first round. With [firstDealer] omitted the
-  /// last seat deals, so seat 0 (the local player) plays first.
+  /// last seat deals, so seat 0 (the local player) plays first. A [seed]
+  /// gives the same cards every time: only for tests and pictures, never for
+  /// a real game.
   static GameState newGame({
     required PastraRules rules,
     required int numPlayers,
-    required int seed,
+    int seed = secret,
     int? firstDealer,
   }) {
     assert(numPlayers == 2 || numPlayers == 4);
@@ -77,7 +90,7 @@ class PastraEngine {
   }
 
   static void _setupRound(GameState s, int attempt) {
-    final rng = Random(s.seed * 7919 + s.round + attempt * 1000003);
+    final rng = _random(s, s.seed * 7919 + s.round + attempt * 1000003);
     final deck = List<int>.generate(Cards.deckSize, (i) => i)..shuffle(rng);
     final table = <int>[];
     final exposed = <int>[];
@@ -224,7 +237,7 @@ class PastraEngine {
         if (pool.contains(c)) c,
     ];
     pool.removeWhere(bottom.contains);
-    pool.shuffle(Random(s.seed * 104729 + s.round * 1009 + s.dealNumber * 31 + attempt + 1));
+    pool.shuffle(_random(s, s.seed * 104729 + s.round * 1009 + s.dealNumber * 31 + attempt + 1));
     s.deck = <int>[...bottom, ...pool];
   }
 

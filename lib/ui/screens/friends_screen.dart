@@ -651,7 +651,7 @@ class _RequestRow extends StatelessWidget {
               TextSpan(
                 children: <InlineSpan>[
                   TextSpan(text: request.name, style: const TextStyle(color: Colors.white)),
-                  TextSpan(text: ' #${request.tag}', style: const TextStyle(color: PastraColors.gold)),
+                  if (request.tag.isNotEmpty) TextSpan(text: ' #${request.tag}', style: const TextStyle(color: PastraColors.gold)),
                 ],
               ),
               maxLines: 1,

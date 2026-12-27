@@ -81,7 +81,17 @@ class _CupScreenState extends State<CupScreen> {
   // ---- the match being played
   bool _playing = false;
   final Set<String> _launched = <String>{};
-  final Set<String> _claimed = <String>{};
+
+  /// What this device wrote or tried to write, and when (server time): again
+  /// after [_retry] when it is still missing.
+  final Map<String, int> _written = <String, int>{};
+  static const int _retry = 5000;
+
+  /// Matches finished on this device, with the winner.
+  final Map<String, int> _finished = <String, int>{};
+
+  /// Since when this screen is open with this choice of cup (server time).
+  int _since = OnlineService.serverNow;
   HostRoom? _host;
   GuestRoom? _guest;
   String? _activeMatch;
@@ -156,7 +166,15 @@ class _CupScreenState extends State<CupScreen> {
       teamSize: type.teamSize,
       botNames: Strings.botNameCount,
     );
-    return CupBracket.compute(start: start, group: group, entrants: entrants, results: data.results);
+    return CupBracket.compute(
+      start: start,
+      group: group,
+      entrants: entrants,
+      reports: data.reports,
+      gone: data.gone,
+      now: OnlineService.serverNow,
+      timeout: type.timeout,
+    );
   }
 
   void _onTick() {
@@ -172,14 +190,36 @@ class _CupScreenState extends State<CupScreen> {
     final data = _currentData;
     final bracket = _bracket(data);
     if (data != null && bracket != null && _inCurrent) {
-      for (final claim in bracket.claims(now, data.present, timeout: type.timeout)) {
-        if (_claimed.add(claim.matchId)) CupService.report(data.key, claim.matchId, claim.winner);
+      for (final a in bracket.absences(now, data.present)) {
+        if (_due('gone ${a.matchId} ${a.uid}', now)) CupService.reportGone(data.key, a);
       }
-      _checkActiveGame(data);
+      _checkActiveGame(bracket);
+      _report(data, bracket, now);
       _payBonus(data.key, bracket);
       _maybeLaunch(data.key, bracket);
     }
     setState(() {});
+  }
+
+  bool _due(String what, int now) {
+    if (now - (_written[what] ?? 0) < _retry) return false;
+    _written[what] = now;
+    return true;
+  }
+
+  /// How my match ended (again when the first try did not arrive). As its
+  /// host also the answer to a guest who says they won a game that is not
+  /// over: they lose it. A host who came to this screen after the match began
+  /// does not know what happened before and stays silent.
+  void _report(CupData data, CupBracket bracket, int now) {
+    final me = bracket.positionOf(_uid);
+    final m = me < 0 ? null : bracket.openMatchOf(me);
+    if (m == null || m.status != CupMatchStatus.ready) return;
+    final reports = data.reports[m.id] ?? const <CupReport>[];
+    if (reports.any((r) => r.uid == _uid)) return;
+    final winner = _finished[m.id] ??
+        (bracket.hosts(_uid, m) && _since <= m.readyAt! && bracket.unanswered(m, reports) ? me : null);
+    if (winner != null && _due('report ${m.id}', now)) CupService.report(data.key, m.id, winner);
   }
 
   /// Present for the cup we are in (the running one, or the next one).
@@ -257,13 +297,15 @@ class _CupScreenState extends State<CupScreen> {
         // Left before the end: the match starts over with "Play match" (it
         // is not launched again by itself, or the player could never leave).
         if (c.state.phase == GamePhase.gameOver) {
-          await CupService.report(key, m.id, c.state.winner == 0 ? me : opp);
+          _finished[m.id] = c.state.winner == 0 ? me : opp;
+          await CupService.report(key, m.id, _finished[m.id]!);
         }
         return;
       }
       final seating = CupBracket.seating(bracket.entrants[m.a!], bracket.entrants[m.b!]);
       final mySeat = seating.indexWhere((x) => x.uid == _uid);
-      final code = '${key}_${m.id}';
+      // Ends with the host's uid: nobody else can open this room.
+      final code = '${key}_${m.id}_${seating.first.uid}';
       final oppName = _sideName(s, theirs);
       _activeMe = me;
       _activeOpp = opp;
@@ -277,6 +319,10 @@ class _CupScreenState extends State<CupScreen> {
           seatBots: <int, int>{
             for (var i = 0; i < seating.length; i++)
               if (seating[i].isBot) i: seating[i].botIndex,
+          },
+          seatsFor: <int, String>{
+            for (var i = 1; i < seating.length; i++)
+              if (seating[i].uid case final String uid) i: uid,
           },
           botLevel: level,
           expectedPeople: people,
@@ -325,19 +371,19 @@ class _CupScreenState extends State<CupScreen> {
     }
   }
 
-  void _checkActiveGame(CupData data) {
+  void _checkActiveGame(CupBracket bracket) {
     final id = _activeMatch;
     if (id == null) return;
     final c = _host?.controller ?? _guest?.controller.value;
     if (c != null && c.state.phase == GamePhase.gameOver) {
-      // Host and guests all see their own team as team 0.
-      CupService.report(data.key, id, c.state.winner == 0 ? _activeMe : _activeOpp);
+      // Host and guests all see their own team as team 0. [_report] writes it.
+      _finished[id] = c.state.winner == 0 ? _activeMe : _activeOpp;
       _clearActive(retry: false);
       return;
     }
     // Decided without being played (nobody came, or it took too long):
     // back to the bracket.
-    if (data.results.containsKey(id)) {
+    if (bracket.openMatchOf(_activeMe)?.id != id) {
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) Navigator.of(context).popUntil((r) => r == route);
       _clearActive(retry: false);
@@ -395,7 +441,7 @@ class _CupScreenState extends State<CupScreen> {
       return;
     }
     await _run(() async {
-      await CupService.register(key, widget.name);
+      await CupService.register(key, widget.name, start: _current + type.everyMinutes * 60000);
       if (fee > 0 && settings.spend(chips: fee)) settings.setCupFeePaid(key, true);
     });
   }
@@ -406,6 +452,7 @@ class _CupScreenState extends State<CupScreen> {
       _teams = teams ?? _teams;
       _target = target ?? _target;
       _showNext = false;
+      _since = OnlineService.serverNow;
     });
     SettingsScope.read(context).setCupChoice(widget.type.id, '$_teams:$_target');
     _subscribe();
@@ -800,7 +847,7 @@ class _CupScreenState extends State<CupScreen> {
         else
           BigButton(icon: Icons.schedule_rounded, label: t.cupNext, onPressed: () => setState(() => _showNext = true)),
       ]);
-    } else if (open != null && open.status == CupMatchStatus.ready) {
+    } else if (open != null && open.status == CupMatchStatus.ready && !_finished.containsKey(open.id)) {
       final opp = open.a == me ? open.b! : open.a!;
       children.addAll(<Widget>[
         Text(

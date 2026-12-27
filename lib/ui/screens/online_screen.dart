@@ -919,7 +919,15 @@ class _LobbyScreenState extends State<LobbyScreen> {
     super.initState();
     widget.guest?.controller.addListener(_guestGameReady);
     widget.guest?.closed.addListener(_guestClosed);
-    if (widget.host?.autoStart == true) widget.host!.watcher.addListener(_autoStart);
+    final auto = widget.host?.autoStart == true;
+    if (auto) widget.host!.watcher.addListener(_autoStart);
+    // On a fast connection all of this may have happened before this screen
+    // was there to hear of it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _guestGameReady();
+      _guestClosed();
+      if (auto) _autoStart();
+    });
     if (_searching) {
       // (A slow timer: one rebuild a second for the clock.)
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {

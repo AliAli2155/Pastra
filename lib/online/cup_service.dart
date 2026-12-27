@@ -6,6 +6,7 @@ import 'package:firebase_database/firebase_database.dart';
 import '../game/name_filter.dart';
 import 'cup_logic.dart';
 import 'online_service.dart';
+import 'raw.dart';
 
 /// Everything stored for one cup (`cups/<key>`).
 class CupData {
@@ -16,7 +17,8 @@ class CupData {
     this.teamSize = 1,
     this.targetScore = 51,
     this.signups = const <CupSignup>[],
-    this.results = const <String, CupResult>{},
+    this.reports = const <String, List<CupReport>>{},
+    this.gone = const <String, Map<String, List<int>>>{},
     this.present = const <String>{},
   });
 
@@ -34,7 +36,12 @@ class CupData {
 
   CupType get friendsType => CupType.friendsWith(teamSize: teamSize, targetScore: targetScore);
   final List<CupSignup> signups;
-  final Map<String, CupResult> results;
+
+  /// What the players reported, by match.
+  final Map<String, List<CupReport>> reports;
+
+  /// By match and absent player: when others saw that they were away.
+  final Map<String, Map<String, List<int>>> gone;
 
   /// uids of the players that have the cup screen open.
   final Set<String> present;
@@ -48,6 +55,8 @@ class CupData {
       start != null && CupBracket.groupOf(start!, signups, uid, maxGroups: type.maxGroups) >= 0;
 
   /// [scheduledStart] for scheduled cups; a friends cup reads `meta/start`.
+  /// A registration for a scheduled cup names its start (the database closes
+  /// it then); with another start it does not count.
   static CupData parse(String key, Object? value, {int? scheduledStart}) {
     if (value is! Map) return CupData(key: key, start: scheduledStart);
     final signups = <CupSignup>[];
@@ -56,21 +65,30 @@ class CupData {
       players.forEach((uid, raw) {
         if (raw is! Map) return;
         final t = raw['t'];
-        if (t is! num) return;
+        if (t is! num || (scheduledStart != null && raw['s'] != scheduledStart)) return;
         signups.add(CupSignup('$uid', cleanName(raw['name']), t.toInt()));
       });
     }
-    final results = <String, CupResult>{};
-    final res = value['results'];
-    if (res is Map) {
-      res.forEach((id, raw) {
+    final reports = <String, List<CupReport>>{};
+    rawMap(value['reports'])?.forEach((id, byPlayer) {
+      rawMap(byPlayer)?.forEach((uid, raw) {
         if (raw is! Map) return;
         final w = raw['w'];
         final t = raw['t'];
         if (w is! num || t is! num) return;
-        results['$id'] = CupResult(w.toInt(), t.toInt());
+        (reports[id] ??= <CupReport>[]).add(CupReport(uid, w.toInt(), t.toInt()));
       });
-    }
+    });
+    final gone = <String, Map<String, List<int>>>{};
+    rawMap(value['gone'])?.forEach((id, absent) {
+      rawMap(absent)?.forEach((uid, seenBy) {
+        final times = <int>[
+          for (final t in rawMap(seenBy)?.values ?? const <Object?>[])
+            if (t is num) t.toInt(),
+        ];
+        if (times.isNotEmpty) (gone[id] ??= <String, List<int>>{})[uid] = times;
+      });
+    });
     final present = <String>{};
     final online = value['online'];
     if (online is Map) {
@@ -83,11 +101,12 @@ class CupData {
     return CupData(
       key: key,
       start: scheduledStart ?? (metaStart is num ? metaStart.toInt() : null),
-      host: meta is Map ? meta['host'] as String? : null,
+      host: meta is Map && meta['host'] is String ? meta['host'] as String : null,
       teamSize: meta is Map && meta['teams'] == 2 ? 2 : 1,
       targetScore: meta is Map && meta['target'] is num ? (meta['target'] as num).toInt() : 51,
       signups: signups,
-      results: results,
+      reports: reports,
+      gone: gone,
       present: present,
     );
   }
@@ -105,22 +124,38 @@ class CupService {
   static Future<CupData> read(String key) async =>
       CupData.parse(key, (await _ref(key).once().timeout(const Duration(seconds: 8))).snapshot.value);
 
-  static Future<void> register(String key, String name) => _ref(key).child('players/${OnlineService.uid}').set(
-        <String, Object?>{'name': name, 't': ServerValue.timestamp},
+  /// [start] of a scheduled cup; a friends cup has none yet.
+  static Future<void> register(String key, String name, {int? start}) =>
+      _ref(key).child('players/${OnlineService.uid}').set(
+        <String, Object?>{'name': name, 't': ServerValue.timestamp, if (start != null) 's': start},
       );
 
   static Future<void> unregister(String key) => _ref(key).child('players/${OnlineService.uid}').remove();
 
-  /// Writes a result; the first one wins (the database refuses a second).
+  /// This player's word on how a match ended; the first one stays (the
+  /// database refuses a second).
   static Future<void> report(String key, String matchId, int winner) async {
     try {
-      await _ref(key).child('results/$matchId').set(<String, Object?>{'w': winner, 't': ServerValue.timestamp});
+      await _ref(key)
+          .child('reports/$matchId/${OnlineService.uid}')
+          .set(<String, Object?>{'w': winner, 't': ServerValue.timestamp});
     } catch (_) {}
   }
 
-  /// Marks the player as present while the subscription lives.
-  static StreamSubscription<void> keepPresent(String key) =>
-      OnlineService.keepOnline(<String>['cups/$key/online/${OnlineService.uid}']).listen((_) {});
+  /// Reports that a player is not there (refused while they are, and in the
+  /// first minute after they left).
+  static Future<void> reportGone(String key, CupAbsence a) async {
+    try {
+      await _ref(key).child('gone/${a.matchId}/${a.uid}/${OnlineService.uid}').set(ServerValue.timestamp);
+    } catch (_) {}
+  }
+
+  /// Marks the player as present while the subscription lives; when the
+  /// connection drops the server writes when that was.
+  static StreamSubscription<void> keepPresent(String key) => OnlineService.keepOnline(
+        <String>['cups/$key/online/${OnlineService.uid}'],
+        offline: ServerValue.timestamp,
+      ).listen((_) {}, onError: (Object _) {});
 
   /// Opens a friends cup with a new 5-digit code and registers its creator.
   static Future<String> createFriendsCup(String name, {int teamSize = 1, int targetScore = 51}) async {

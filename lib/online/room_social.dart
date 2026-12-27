@@ -7,6 +7,7 @@ import '../engine/perspective.dart';
 import '../game/freeze_log.dart';
 import '../l10n/social_strings.dart';
 import 'online_service.dart';
+import 'raw.dart';
 
 /// A quick chat message shown next to a seat for a few seconds.
 class ChatBubble {
@@ -104,7 +105,7 @@ class RoomSocial extends ChangeNotifier {
       final seat = int.tryParse(key.startsWith('s') ? key.substring(1) : '');
       final m = entry.value;
       if (seat == null || seat < 0 || seat >= players || m is! Map) continue;
-      final n = (m['n'] as num?)?.toInt() ?? 0;
+      final n = rawInt(m['n']);
       final message = m['m'];
       if (n <= (_lastSeen[seat] ?? 0)) continue;
       _lastSeen[seat] = n;
