@@ -29,6 +29,10 @@ flutter:
     - assets/sounds/
     - assets/cards/
     - assets/fx/
+  # The licences of the fonts have to go with them: into the game's NOTICES.
+  licenses:
+    - assets/fonts/Outfit-OFL.txt
+    - assets/fonts/Manrope-OFL.txt
   # Outfit for Latin scripts; Manrope fills in Greek and Cyrillic (Outfit has
   # neither). Both under the SIL Open Font License (see assets/fonts/*-OFL.txt).
   fonts:
