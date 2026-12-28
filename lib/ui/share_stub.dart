@@ -12,3 +12,6 @@ bool shareSheet(String text, String url) => false;
 
 /// Opens [url] in the browser / the app that handles it.
 bool openLink(String url) => false;
+
+/// The words of the page around the game (web only, see page_words.dart).
+void tellPage(String json) {}

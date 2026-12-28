@@ -79,6 +79,7 @@ graphicsLow=Low
 graphicsHint=Low: a flat table and a still sky, for slow phones and computers.
 website=Website
 privacy=Privacy policy
+pageText=Play free in your browser, against the computer or online with friends.
 """
 T['tr'] = """
 shareInvite=Daveti paylaş
@@ -157,6 +158,7 @@ graphicsLow=Düşük
 graphicsHint=Düşük: düz masa ve hareketsiz gökyüzü; yavaş telefon ve bilgisayarlar için.
 website=Web sitesi
 privacy=Gizlilik politikası
+pageText=Tarayıcında ücretsiz oyna: bilgisayara karşı ya da arkadaşlarınla çevrimiçi.
 """
 T['el'] = """
 shareInvite=Κοινοποίηση πρόσκλησης
@@ -235,6 +237,7 @@ graphicsLow=Χαμηλή
 graphicsHint=Χαμηλή: επίπεδο τραπέζι και ακίνητος ουρανός, για αργά κινητά και υπολογιστές.
 website=Ιστότοπος
 privacy=Πολιτική απορρήτου
+pageText=Παίξε δωρεάν στον browser σου, με τον υπολογιστή ή online με φίλους.
 """
 T['de'] = """
 shareInvite=Einladung teilen
@@ -313,6 +316,7 @@ graphicsLow=Niedrig
 graphicsHint=Niedrig: flacher Tisch und ruhiger Himmel, für langsame Handys und Computer.
 website=Website
 privacy=Datenschutz
+pageText=Spiele kostenlos im Browser, gegen den Computer oder online mit Freunden.
 """
 T['fr'] = """
 shareInvite=Partager l'invitation
@@ -391,6 +395,7 @@ graphicsLow=Basse
 graphicsHint=Basse : table à plat et ciel immobile, pour les téléphones et ordinateurs lents.
 website=Site web
 privacy=Confidentialité
+pageText=Joue gratuitement dans ton navigateur, contre l'ordinateur ou en ligne avec des amis.
 """
 T['es'] = """
 shareInvite=Compartir invitación
@@ -469,6 +474,7 @@ graphicsLow=Baja
 graphicsHint=Baja: mesa plana y cielo quieto, para móviles y ordenadores lentos.
 website=Sitio web
 privacy=Privacidad
+pageText=Juega gratis en tu navegador, contra el ordenador o en línea con amigos.
 """
 T['it'] = """
 shareInvite=Condividi invito
@@ -547,6 +553,7 @@ graphicsLow=Bassa
 graphicsHint=Bassa: tavolo piatto e cielo fermo, per telefoni e computer lenti.
 website=Sito web
 privacy=Privacy
+pageText=Gioca gratis nel browser, contro il computer o online con gli amici.
 """
 T['pt'] = """
 shareInvite=Partilhar convite
@@ -625,6 +632,7 @@ graphicsLow=Baixa
 graphicsHint=Baixa: mesa plana e céu parado, para telemóveis e computadores lentos.
 website=Site
 privacy=Privacidade
+pageText=Joga grátis no teu navegador, contra o computador ou online com amigos.
 """
 T['ru'] = """
 shareInvite=Поделиться приглашением
@@ -703,6 +711,7 @@ graphicsLow=Низкое
 graphicsHint=Низкое: плоский стол и неподвижное небо — для медленных телефонов и компьютеров.
 website=Веб-сайт
 privacy=Конфиденциальность
+pageText=Играй бесплатно в браузере: против компьютера или онлайн с друзьями.
 """
 T['bg'] = """
 shareInvite=Сподели поканата
@@ -781,6 +790,7 @@ graphicsLow=Ниско
 graphicsHint=Ниско: плоска маса и неподвижно небе – за бавни телефони и компютри.
 website=Уебсайт
 privacy=Поверителност
+pageText=Играй безплатно в браузъра: срещу компютъра или онлайн с приятели.
 """
 T['ar'] = """
 shareInvite=مشاركة الدعوة
@@ -860,6 +870,7 @@ graphicsLow=منخفضة
 graphicsHint=منخفضة: طاولة مسطحة وسماء ثابتة، للهواتف والحواسيب البطيئة.
 website=الموقع الإلكتروني
 privacy=سياسة الخصوصية
+pageText=العب مجانًا في متصفحك، ضد الكمبيوتر أو عبر الإنترنت مع أصدقائك.
 """
 T['zh'] = """
 shareInvite=分享邀请
@@ -939,6 +950,7 @@ graphicsLow=低
 graphicsHint=低：平面牌桌和静止的夜空，适合较慢的手机和电脑。
 website=网站
 privacy=隐私政策
+pageText=在浏览器中免费游玩：与电脑对战，或与好友在线对战。
 """
 order = ['en','el','tr','de','fr','es','it','pt','ru','bg','ar','zh']
 def parse(txt):

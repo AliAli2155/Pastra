@@ -23,6 +23,19 @@ external JSFunction? get _openFn;
 @JS('pastraOpen')
 external void _open(String url);
 
+@JS('pastraWords')
+external JSFunction? get _wordsFn;
+
+@JS('pastraWords')
+external void _words(String json);
+
+void tellPage(String json) {
+  if (_wordsFn == null) return;
+  try {
+    _words(json);
+  } catch (_) {}
+}
+
 String? takeInviteCode() {
   if (_takeFn == null) return null;
   try {

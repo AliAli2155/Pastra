@@ -85,7 +85,7 @@
     #app:empty { pointer-events: none; }
     #app:not(:empty) { background: #15171B; }
     /* What Pastra is, in words: the game is one big picture, in which search
-       engines and screen readers find nothing to read. Seen under the splash
+       engines and screen readers find nothing to read. Small, at the bottom,
        while the game loads; then the game lies over it. It is fixed, so it
        takes no room: the game always has the whole screen. */
     #intro {
@@ -94,16 +94,15 @@
       right: 0;
       bottom: 0;
       box-sizing: border-box;
-      padding: 0 calc(20px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+      padding: 0 calc(20px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
                calc(20px + env(safe-area-inset-left, 0px));
-      font-size: 12px;
-      line-height: 1.4;
+      font-size: 11px;
+      line-height: 1.45;
       text-align: center;
-      color: #A7B0BA;
+      color: #8C96A1;
     }
-    #intro > * { max-width: 760px; margin: 5px auto 0; }
-    #intro h1 { font-size: 14px; font-weight: 700; color: #F3EEE2; }
-    #intro a { color: #F7E2B0; }
+    #intro > * { margin: 0; font-size: 11px; font-weight: 400; }
+    #intro a { color: inherit; text-decoration: none; }
     #safe-probe {
       position: fixed;
       inset: 0;
@@ -137,10 +136,7 @@
       gap: 20px;
       pointer-events: none;
       transition: opacity 0.35s ease;
-      box-sizing: border-box;
-      padding-bottom: 130px; /* above the words of #intro */
     }
-    @media (max-height: 480px) { #loading { gap: 10px; } }
     #loading .fan { position: relative; width: 132px; height: 100px; }
     #loading .card {
       position: absolute;
@@ -200,16 +196,38 @@
   </style>
 </head>
 <body>
-  <main id="intro">
-    <h1>Pastra (Πάστρα) – the Greek card game</h1>
-    <p lang="en">Play free in your browser, against the computer or online with friends, 1 vs 1 or 2 vs 2. Match the
-      top card or play a jack to take the pile. If the pile was a single card and you matched it, you made a pastra.</p>
-    <p lang="el">Παίξε Πάστρα δωρεάν στον browser σου, με τον υπολογιστή ή online με φίλους, 1 εναντίον 1 ή 2 εναντίον 2.
-      Με φύλλο ίδιο με το πάνω ή με βαλέ μαζεύεις τη στοίβα. Αν ήταν ένα μόνο φύλλο και το μάζεψες με ίδιο, έκανες πάστρα.</p>
+  <main id="intro" lang="en">
+    <h1 dir="auto">Pastra (Πάστρα) – The Greek fishing card game</h1>
+    <p dir="auto">Play free in your browser, against the computer or online with friends.</p>
     <noscript><p>Pastra needs JavaScript to run in the browser.</p></noscript>
-    <p><a href="rules.html">Rules</a> · <a href="about.html">About</a> · <a href="rules-el.html" lang="el">Κανόνες</a> ·
-      <a href="about-el.html" lang="el">Σχετικά</a> · <a href="privacy.html">Privacy</a></p>
+    <p dir="auto"><a href="rules.html" data-word="rules">Rules</a> · <a href="about.html" data-word="about">About</a> ·
+      <a href="privacy.html" data-word="privacy">Privacy policy</a></p>
   </main>
+  <script>
+    // The words above in the language of the player. The game hands them over
+    // (lib/ui/page_words.dart) when it starts and when the language changes;
+    // they are kept for the next time the page loads.
+    (function () {
+      function show(w) {
+        var intro = document.getElementById('intro'), greek = w.lang === 'el';
+        intro.lang = w.lang;
+        intro.querySelector('h1').textContent = w.title;
+        intro.querySelector('p').textContent = w.text;
+        intro.querySelectorAll('[data-word]').forEach(function (a) { a.textContent = w[a.dataset.word]; });
+        intro.querySelector('[data-word=rules]').href = greek ? 'rules-el.html' : 'rules.html';
+        intro.querySelector('[data-word=about]').href = greek ? 'about-el.html' : 'about.html';
+        intro.querySelector('[data-word=privacy]').href = greek ? 'privacy.html#el' : 'privacy.html';
+      }
+      window.pastraWords = function (json) {
+        try { window.localStorage.setItem('pastra.words', json); } catch (e) {}
+        try { show(JSON.parse(json)); } catch (e) {}
+      };
+      try {
+        var kept = window.localStorage.getItem('pastra.words');
+        if (kept) show(JSON.parse(kept));
+      } catch (e) {}
+    })();
+  </script>
   <div id="app"></div>
   <script>
     // Invite links: https://pastragame.com/#/room/1234 (links shared before

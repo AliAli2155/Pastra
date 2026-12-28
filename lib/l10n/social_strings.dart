@@ -87,6 +87,7 @@ class SocialStrings {
   String get graphicsHint => _t('graphicsHint');
   String get website => _t('website');
   String get privacy => _t('privacy');
+  String get pageText => _t('pageText');
 
   /// A chat message: a message id (`m:<id>`) or an emoji (`e:<emoji>`).
   String chat(String raw) {
@@ -181,6 +182,7 @@ class SocialStrings {
       'graphicsHint': 'Low: a flat table and a still sky, for slow phones and computers.',
       'website': 'Website',
       'privacy': 'Privacy policy',
+      'pageText': 'Play free in your browser, against the computer or online with friends.',
     },
     'el': <String, String>{
       'shareInvite': 'Κοινοποίηση πρόσκλησης',
@@ -259,6 +261,7 @@ class SocialStrings {
       'graphicsHint': 'Χαμηλή: επίπεδο τραπέζι και ακίνητος ουρανός, για αργά κινητά και υπολογιστές.',
       'website': 'Ιστότοπος',
       'privacy': 'Πολιτική απορρήτου',
+      'pageText': 'Παίξε δωρεάν στον browser σου, με τον υπολογιστή ή online με φίλους.',
     },
     'tr': <String, String>{
       'shareInvite': 'Daveti paylaş',
@@ -337,6 +340,7 @@ class SocialStrings {
       'graphicsHint': 'Düşük: düz masa ve hareketsiz gökyüzü; yavaş telefon ve bilgisayarlar için.',
       'website': 'Web sitesi',
       'privacy': 'Gizlilik politikası',
+      'pageText': 'Tarayıcında ücretsiz oyna: bilgisayara karşı ya da arkadaşlarınla çevrimiçi.',
     },
     'de': <String, String>{
       'shareInvite': 'Einladung teilen',
@@ -415,6 +419,7 @@ class SocialStrings {
       'graphicsHint': 'Niedrig: flacher Tisch und ruhiger Himmel, für langsame Handys und Computer.',
       'website': 'Website',
       'privacy': 'Datenschutz',
+      'pageText': 'Spiele kostenlos im Browser, gegen den Computer oder online mit Freunden.',
     },
     'fr': <String, String>{
       'shareInvite': 'Partager l\'invitation',
@@ -493,6 +498,7 @@ class SocialStrings {
       'graphicsHint': 'Basse : table à plat et ciel immobile, pour les téléphones et ordinateurs lents.',
       'website': 'Site web',
       'privacy': 'Confidentialité',
+      'pageText': 'Joue gratuitement dans ton navigateur, contre l\'ordinateur ou en ligne avec des amis.',
     },
     'es': <String, String>{
       'shareInvite': 'Compartir invitación',
@@ -571,6 +577,7 @@ class SocialStrings {
       'graphicsHint': 'Baja: mesa plana y cielo quieto, para móviles y ordenadores lentos.',
       'website': 'Sitio web',
       'privacy': 'Privacidad',
+      'pageText': 'Juega gratis en tu navegador, contra el ordenador o en línea con amigos.',
     },
     'it': <String, String>{
       'shareInvite': 'Condividi invito',
@@ -649,6 +656,7 @@ class SocialStrings {
       'graphicsHint': 'Bassa: tavolo piatto e cielo fermo, per telefoni e computer lenti.',
       'website': 'Sito web',
       'privacy': 'Privacy',
+      'pageText': 'Gioca gratis nel browser, contro il computer o online con gli amici.',
     },
     'pt': <String, String>{
       'shareInvite': 'Partilhar convite',
@@ -727,6 +735,7 @@ class SocialStrings {
       'graphicsHint': 'Baixa: mesa plana e céu parado, para telemóveis e computadores lentos.',
       'website': 'Site',
       'privacy': 'Privacidade',
+      'pageText': 'Joga grátis no teu navegador, contra o computador ou online com amigos.',
     },
     'ru': <String, String>{
       'shareInvite': 'Поделиться приглашением',
@@ -805,6 +814,7 @@ class SocialStrings {
       'graphicsHint': 'Низкое: плоский стол и неподвижное небо — для медленных телефонов и компьютеров.',
       'website': 'Веб-сайт',
       'privacy': 'Конфиденциальность',
+      'pageText': 'Играй бесплатно в браузере: против компьютера или онлайн с друзьями.',
     },
     'bg': <String, String>{
       'shareInvite': 'Сподели поканата',
@@ -883,6 +893,7 @@ class SocialStrings {
       'graphicsHint': 'Ниско: плоска маса и неподвижно небе – за бавни телефони и компютри.',
       'website': 'Уебсайт',
       'privacy': 'Поверителност',
+      'pageText': 'Играй безплатно в браузъра: срещу компютъра или онлайн с приятели.',
     },
     'ar': <String, String>{
       'shareInvite': 'مشاركة الدعوة',
@@ -961,6 +972,7 @@ class SocialStrings {
       'graphicsHint': 'منخفضة: طاولة مسطحة وسماء ثابتة، للهواتف والحواسيب البطيئة.',
       'website': 'الموقع الإلكتروني',
       'privacy': 'سياسة الخصوصية',
+      'pageText': 'العب مجانًا في متصفحك، ضد الكمبيوتر أو عبر الإنترنت مع أصدقائك.',
     },
     'zh': <String, String>{
       'shareInvite': '分享邀请',
@@ -1039,6 +1051,7 @@ class SocialStrings {
       'graphicsHint': '低：平面牌桌和静止的夜空，适合较慢的手机和电脑。',
       'website': '网站',
       'privacy': '隐私政策',
+      'pageText': '在浏览器中免费游玩：与电脑对战，或与好友在线对战。',
     },
   };
 }

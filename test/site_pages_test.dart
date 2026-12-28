@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:pastra/l10n/social_strings.dart';
 import 'package:pastra/l10n/strings.dart';
 import 'package:pastra/online/invite_link.dart';
 import 'package:pastra/ui/fx/fx.dart';
+import 'package:pastra/ui/page_words.dart';
 import 'package:pastra/ui/screens/settings_screen.dart';
 import 'package:pastra/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,30 +109,53 @@ void main() {
 
   group('the page of the game has words, not only a picture of the game', () {
     final page = _read('index.html');
-    final intro = RegExp('<main id="intro">.*?</main>', dotAll: true).stringMatch(page) ?? '';
+    final intro = RegExp('<main id="intro"[^>]*>.*?</main>', dotAll: true).stringMatch(page) ?? '';
+    final style = RegExp(r'#intro \{[^}]*\}').stringMatch(page) ?? '';
 
-    test('in English and Greek, with links to every written page', () {
-      final words = intro.replaceAll(RegExp('<[^>]*>'), ' ').trim().split(RegExp(r'\s+'));
-      expect(words.length, greaterThan(70));
+    test('in English to begin with, the same as the game says them', () {
+      final words = pageWords('en');
       expect(RegExp('<h1').allMatches(page), hasLength(1));
-      expect(intro, allOf(contains('<h1>Pastra (Πάστρα)'), contains('<p lang="en">'), contains('<p lang="el">')));
-      for (final (en, el) in _twins) {
-        expect(intro, allOf(contains('href="$en"'), contains('href="$el"')));
+      expect(intro, allOf(contains('>${words['title']}</h1>'), contains('>${words['text']}</p>')));
+      for (final (file, name) in <(String, String)>[('rules.html', 'rules'), ('about.html', 'about'), ('privacy.html', 'privacy')]) {
+        expect(intro, contains(RegExp('href="$file"[^>]*>${words[name]}</a>')));
       }
-      expect(intro, contains('href="privacy.html"'));
+      // Nothing in another language beside them.
+      expect(RegExp('<a ').allMatches(intro), hasLength(3));
     });
 
-    test('for everybody: seen while the game loads, never hidden from anybody', () {
+    test('in every language of the game', () {
+      final seen = <String>{};
+      for (final lang in AppSettings.languages) {
+        final words = pageWords(lang);
+        expect(words.keys, <String>['lang', 'title', 'text', 'rules', 'about', 'privacy']);
+        expect(words['lang'], lang);
+        expect(words['title'], allOf(contains('Πάστρα'), contains(Strings(lang).appSubtitle)));
+        expect(words.values.every((w) => w.isNotEmpty), isTrue, reason: lang);
+        seen.add(words['text']!);
+      }
+      expect(seen, hasLength(AppSettings.languages.length));
+    });
+
+    test('the game tells the page its language at the start and when it changes', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{'language': 'el'});
+      final settings = await AppSettings.load();
+      final told = <String?>[];
+      keepPageWords(settings, tell: (json) => told.add((jsonDecode(json) as Map<String, dynamic>)['lang'] as String?));
+      settings.language = 'de';
+      settings.playerName = 'Eleni'; // something else changed
+      expect(told, <String>['el', 'de']);
+    });
+
+    test('small, for everybody and never hidden from anybody', () {
       expect(intro, isNotEmpty);
       expect(intro, isNot(contains('hidden')));
-      final style = RegExp(r'#intro \{[^}]*\}').stringMatch(page) ?? '';
       expect(style, isNot(matches(RegExp('display: none|visibility|opacity|clip|font-size: [0-9]px'))));
     });
 
-    test('behind the game, where it takes no room', () {
-      final style = RegExp(r'#intro \{[^}]*\}').stringMatch(page) ?? '';
+    test('behind the game, where it takes no room, and the splash stays in the middle', () {
       expect(style, contains('position: fixed'));
-      expect(page.indexOf('<main id="intro">'), inExclusiveRange(0, page.indexOf('<div id="app">')));
+      expect(page.indexOf('<main id="intro"'), inExclusiveRange(0, page.indexOf('<div id="app">')));
+      expect(RegExp(r'#loading \{[^}]*\}').stringMatch(page), isNot(contains('padding')));
       // Out of the way of the Tab key once the game is there.
       expect(_read('flutter_bootstrap.js'), contains("querySelectorAll('#intro a')"));
     });
