@@ -15,6 +15,9 @@ _flutter.loader.load({
       hostElement: document.querySelector('#app'),
     });
     await appRunner.runApp();
+    // The words behind the game stay for search engines and screen readers;
+    // the Tab key belongs to the game now.
+    document.querySelectorAll('#intro a').forEach(function (a) { a.tabIndex = -1; });
     const loading = document.getElementById('loading');
     if (loading) {
       loading.style.opacity = '0';

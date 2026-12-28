@@ -103,10 +103,37 @@ void main() {
       '${home}privacy.html',
     ]);
     expect(_read('robots.txt'), contains('Sitemap: ${home}sitemap.xml'));
-    final noscript = RegExp('<noscript>.*?</noscript>', dotAll: true).stringMatch(_read('index.html'))!;
-    for (final (en, el) in _twins) {
-      expect(noscript, allOf(contains('href="$en"'), contains('href="$el"')));
-    }
+  });
+
+  group('the page of the game has words, not only a picture of the game', () {
+    final page = _read('index.html');
+    final intro = RegExp('<main id="intro">.*?</main>', dotAll: true).stringMatch(page) ?? '';
+
+    test('in English and Greek, with links to every written page', () {
+      final words = intro.replaceAll(RegExp('<[^>]*>'), ' ').trim().split(RegExp(r'\s+'));
+      expect(words.length, greaterThan(70));
+      expect(RegExp('<h1').allMatches(page), hasLength(1));
+      expect(intro, allOf(contains('<h1>Pastra (Πάστρα)'), contains('<p lang="en">'), contains('<p lang="el">')));
+      for (final (en, el) in _twins) {
+        expect(intro, allOf(contains('href="$en"'), contains('href="$el"')));
+      }
+      expect(intro, contains('href="privacy.html"'));
+    });
+
+    test('for everybody: seen while the game loads, never hidden from anybody', () {
+      expect(intro, isNotEmpty);
+      expect(intro, isNot(contains('hidden')));
+      final style = RegExp(r'#intro \{[^}]*\}').stringMatch(page) ?? '';
+      expect(style, isNot(matches(RegExp('display: none|visibility|opacity|clip|font-size: [0-9]px'))));
+    });
+
+    test('behind the game, where it takes no room', () {
+      final style = RegExp(r'#intro \{[^}]*\}').stringMatch(page) ?? '';
+      expect(style, contains('position: fixed'));
+      expect(page.indexOf('<main id="intro">'), inExclusiveRange(0, page.indexOf('<div id="app">')));
+      // Out of the way of the Tab key once the game is there.
+      expect(_read('flutter_bootstrap.js'), contains("querySelectorAll('#intro a')"));
+    });
   });
 
   for (final (lang, file) in <(String, String)>[('en', 'about.html'), ('el', 'about-el.html'), ('tr', 'about.html')]) {

@@ -82,6 +82,28 @@
       position: fixed;
       inset: 0;
     }
+    #app:empty { pointer-events: none; }
+    #app:not(:empty) { background: #15171B; }
+    /* What Pastra is, in words: the game is one big picture, in which search
+       engines and screen readers find nothing to read. Seen under the splash
+       while the game loads; then the game lies over it. It is fixed, so it
+       takes no room: the game always has the whole screen. */
+    #intro {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      box-sizing: border-box;
+      padding: 0 calc(20px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px))
+               calc(20px + env(safe-area-inset-left, 0px));
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: center;
+      color: #A7B0BA;
+    }
+    #intro > * { max-width: 760px; margin: 5px auto 0; }
+    #intro h1 { font-size: 14px; font-weight: 700; color: #F3EEE2; }
+    #intro a { color: #F7E2B0; }
     #safe-probe {
       position: fixed;
       inset: 0;
@@ -115,7 +137,10 @@
       gap: 20px;
       pointer-events: none;
       transition: opacity 0.35s ease;
+      box-sizing: border-box;
+      padding-bottom: 130px; /* above the words of #intro */
     }
+    @media (max-height: 480px) { #loading { gap: 10px; } }
     #loading .fan { position: relative; width: 132px; height: 100px; }
     #loading .card {
       position: absolute;
@@ -175,14 +200,17 @@
   </style>
 </head>
 <body>
-  <div id="app"></div>
-  <noscript>
-    <h1>Pastra (Πάστρα)</h1>
-    <p>The Greek fishing card game. Play against the computer or online with friends, 1v1 or 2v2.
-      Pastra needs JavaScript to run in the browser.</p>
+  <main id="intro">
+    <h1>Pastra (Πάστρα) – the Greek card game</h1>
+    <p lang="en">Play free in your browser, against the computer or online with friends, 1 vs 1 or 2 vs 2. Match the
+      top card or play a jack to take the pile. If the pile was a single card and you matched it, you made a pastra.</p>
+    <p lang="el">Παίξε Πάστρα δωρεάν στον browser σου, με τον υπολογιστή ή online με φίλους, 1 εναντίον 1 ή 2 εναντίον 2.
+      Με φύλλο ίδιο με το πάνω ή με βαλέ μαζεύεις τη στοίβα. Αν ήταν ένα μόνο φύλλο και το μάζεψες με ίδιο, έκανες πάστρα.</p>
+    <noscript><p>Pastra needs JavaScript to run in the browser.</p></noscript>
     <p><a href="rules.html">Rules</a> · <a href="about.html">About</a> · <a href="rules-el.html" lang="el">Κανόνες</a> ·
       <a href="about-el.html" lang="el">Σχετικά</a> · <a href="privacy.html">Privacy</a></p>
-  </noscript>
+  </main>
+  <div id="app"></div>
   <script>
     // Invite links: https://pastragame.com/#/room/1234 (links shared before
     // December 2026 say #/oda/1234). The code is kept for the app and the address is cleaned, so Flutter starts on
