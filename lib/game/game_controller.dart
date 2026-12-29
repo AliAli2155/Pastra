@@ -271,6 +271,15 @@ class GameController extends ChangeNotifier {
   /// the deck.
   int? tableShown;
 
+  /// The four cards a round opens with lie open at least this long (ms, from
+  /// the last one dealt) before somebody else's card goes onto them.
+  static const int openingTime = 2200;
+
+  /// Ends when the opening cards have been seen (null: something was played).
+  /// Who starts themselves has looked and does not wait; online every device
+  /// waits for its own player.
+  Future<void>? _openingSeen;
+
   /// Pile game: card that is still flying onto the pile. Until it lands the
   /// card below it keeps its face, so nothing disappears too early.
   int? landing;
@@ -412,6 +421,8 @@ class GameController extends ChangeNotifier {
 
   /// A round has just been dealt: opening animation, void-deal notice, then play.
   void _afterRoundStart() {
+    _openingSeen = null;
+    if (!_state.rules.isPile && PastraEngine.isOpeningPosition(_state)) _openingSeen = _wait(_dealtAtOnce + openingTime);
     if (_isFreshRound) {
       _revealOpening();
     } else if (_state.quads.isNotEmpty) {
@@ -467,6 +478,7 @@ class GameController extends ChangeNotifier {
       tableShown = i;
       SoundFx.instance.play(Sfx.deal);
       _notify();
+      if (i == n) _openingSeen = _wait(openingTime);
       await _wait(i == n ? 450 : 330);
     }
     if (_disposed) return;
@@ -478,6 +490,9 @@ class GameController extends ChangeNotifier {
     _notify();
     _scheduleBot();
   }
+
+  /// Sums game: the cards of a new round fly to the table together (ms).
+  static const int _dealtAtOnce = 700;
 
   Duration _duration(int ms) => Duration(milliseconds: settings.fastAnimations ? (ms * 0.55).round() : ms);
 
@@ -558,6 +573,9 @@ class GameController extends ChangeNotifier {
     _warnTimer?.cancel();
     _warnTimer = null;
     final seat = _state.current;
+    if (seat != humanSeat) await _openingSeen;
+    if (_disposed) return;
+    _openingSeen = null;
     final pv = PastraEngine.preview(_state, card);
     FreezeLog.note('seat $seat plays${pv.isPastra ? ' (pastra)' : pv.isCapture ? ' (takes ${pv.captured.length})' : ''}');
     if (seat == humanSeat) _review(card);
@@ -1120,6 +1138,9 @@ class GameController extends ChangeNotifier {
         final card = (mv['card'] as num).toInt();
         final cap = mv['cap'] == true;
         if (!cap) landingCard = card;
+        if (animate && seat != humanSeat) await _openingSeen;
+        if (_disposed) return;
+        _openingSeen = null;
         if (animate &&
             _state.phase == GamePhase.playing &&
             seat >= 0 &&
@@ -1156,6 +1177,7 @@ class GameController extends ChangeNotifier {
       tableShown = i;
       SoundFx.instance.play(Sfx.deal);
       _notify();
+      if (i == n) _openingSeen = _wait(openingTime);
       await _wait(i == n ? 450 : 330);
     }
     if (_disposed) return;
@@ -1179,8 +1201,10 @@ class GameController extends ChangeNotifier {
     pending = null;
     landing = landingCard;
     // Pile game, new round: the opening cards are dealt one by one (like on the host).
-    final reveal = _state.rules.isPile && PastraEngine.isOpeningPosition(_state) && _openingRound != _state.round;
-    if (reveal) _openingRound = _state.round;
+    final opening = PastraEngine.isOpeningPosition(_state) && _openingRound != _state.round;
+    final reveal = opening && _state.rules.isPile;
+    if (opening) _openingRound = _state.round;
+    if (opening && !reveal) _openingSeen = _wait(_dealtAtOnce + openingTime);
     tableShown = reveal ? 0 : null;
     final mv = ev?['move'];
     if (mv is Map) {

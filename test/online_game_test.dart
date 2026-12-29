@@ -341,6 +341,30 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('everybody at the table sees the four opening cards, however fast somebody plays', (tester) async {
+    // Both start in turn; whoever starts plays at once.
+    for (final seed in <int>[11, 12, 13, 14]) {
+      final room = await openRoom(players: 2, people: <int>{1}, target: 151, seed: seed);
+      final seen = <int, int>{0: 0, 1: 0};
+      final first = room.host.state.current;
+      bool open(GameController c) =>
+          c.tableShown == null && c.pending == null && PastraEngine.isOpeningPosition(c.state);
+      for (var t = 0; t < 800; t++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final all = <int, GameController>{0: room.host, ...room.guests};
+        for (final c in all.entries) {
+          if (open(c.value)) seen[c.key] = seen[c.key]! + 10;
+        }
+        final starter = all[first];
+        if (starter != null && starter.isHumanTurn && open(starter)) starter.playCard(starter.state.hands[0].first);
+      }
+      // (Fast animations here.) The one who plays has looked already.
+      expect(seen[1 - first], greaterThanOrEqualTo(900), reason: 'seed $seed, seat $first starts');
+      room.dispose();
+      await tester.pump(const Duration(seconds: 6));
+    }
+  });
+
   testWidgets('a guest who loses the connection gets a bot in their seat until they are back', (tester) async {
     final room = await openRoom(players: 2, people: <int>{1}, target: 151);
     // A few moves first.
