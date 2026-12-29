@@ -205,7 +205,7 @@ class _GameScreenState extends State<GameScreen> {
   void _openChat() {
     final social = c.link?.social;
     if (social == null) return;
-    showQuickChat(context, social);
+    showQuickChat(context, social.send);
   }
 
   /// The hinted card glows and what it takes lights up; the line under the

@@ -78,7 +78,10 @@ ThemeData buildPastraTheme() {
         backgroundColor: PastraColors.gold,
         foregroundColor: PastraColors.goldInk,
         disabledBackgroundColor: Colors.white12,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        // The height comes from the smallest size, not from a wide padding:
+        // in a button with a height of its own the padding cut the label off.
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
         textStyle: const TextStyle(fontFamily: appFont, fontFamilyFallback: appFontFallback, fontSize: 17, fontWeight: FontWeight.w800),
         shape: rounded14,
       ),
@@ -88,7 +91,8 @@ ThemeData buildPastraTheme() {
         foregroundColor: PastraColors.text,
         backgroundColor: PastraColors.glass,
         side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         textStyle: const TextStyle(fontFamily: appFont, fontFamilyFallback: appFontFallback, fontSize: 16, fontWeight: FontWeight.w700),
         shape: rounded14,
       ),
@@ -155,7 +159,12 @@ ThemeData buildPastraTheme() {
       selectedColor: PastraColors.gold,
       side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: const TextStyle(color: PastraColors.text, fontWeight: FontWeight.w600),
+      labelStyle: const TextStyle(
+        fontFamily: appFont,
+        fontFamilyFallback: appFontFallback,
+        color: PastraColors.text,
+        fontWeight: FontWeight.w600,
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
@@ -347,6 +356,9 @@ class Felt extends StatelessWidget {
 
   static const double fitHeight = 430;
 
+  /// The most an app bar over the background takes off [fitHeight].
+  static const double barHeight = 56;
+
   @override
   Widget build(BuildContext context) {
     if (!fit) return PremiumBackdrop(child: child);
@@ -355,16 +367,19 @@ class Felt extends StatelessWidget {
         builder: (context, box) {
           final h = box.maxHeight;
           final w = box.maxWidth;
-          if (!h.isFinite || !w.isFinite || h >= fitHeight || w <= h || h <= 0) return child;
-          final k = h / fitHeight;
           final data = MediaQuery.of(context);
+          // [fitHeight] is meant for a whole screen: under an app bar there is
+          // that much less to show, so it does not have to get as small.
+          final fit = fitHeight - (data.size.height - h).clamp(0.0, barHeight);
+          if (!h.isFinite || !w.isFinite || h >= fit || w <= h || h <= 0) return child;
+          final k = h / fit;
           EdgeInsets scaled(EdgeInsets e) => e / k;
           return FittedBox(
             fit: BoxFit.fill,
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: w / k,
-              height: fitHeight,
+              height: fit,
               child: MediaQuery(
                 data: data.copyWith(
                   size: Size(data.size.width / k, data.size.height / k),

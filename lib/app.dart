@@ -12,6 +12,7 @@ import 'ui/screens/home_screen.dart';
 import 'ui/widgets/font_warmup.dart';
 import 'ui/widgets/friend_request_banner.dart';
 import 'ui/widgets/invite_banner.dart';
+import 'ui/widgets/keyboard_shift.dart';
 import 'ui/theme.dart';
 
 class PastraApp extends StatelessWidget {
@@ -24,8 +25,10 @@ class PastraApp extends StatelessWidget {
   /// For the keyboard: Esc goes back on computers.
   static final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>();
 
-  /// Preview builds: screens opening and closing go into the freeze log.
+  /// The friend request banner waits while a window is open. Preview builds:
+  /// screens opening and closing go into the freeze log.
   static final List<NavigatorObserver> _observers = <NavigatorObserver>[
+    FriendRequestQuiet.instance,
     if (FreezeLog.enabled) FreezeRouteObserver(),
   ];
 
@@ -54,21 +57,26 @@ class PastraApp extends StatelessWidget {
               bindings: <ShortcutActivator, VoidCallback>{
                 const SingleActivator(LogicalKeyboardKey.escape): () => _navigator.currentState?.maybePop(),
               },
-              child: Stack(
-                textDirection: TextDirection.ltr,
-                children: <Widget>[
-                  // Web: fonts for characters our fonts lack are fetched
-                  // ahead of time (see FontWarmup).
-                  if (kIsWeb) const FontWarmup(),
-                  child ?? const SizedBox.shrink(),
-                  // A friend's invitation, over every screen.
-                  Positioned.fill(child: InviteBanner(navigator: _navigator)),
-                  // A friend request: accept or decline it on any screen.
-                  const Positioned.fill(child: FriendRequestBanner()),
-                  if (_isPortraitPhone(context)) const Positioned.fill(child: _RotateHint()),
-                  // The preview site of the work in progress says so.
-                  if (BuildInfo.preview) const Positioned.fill(child: _PreviewRibbon()),
-                ],
+              // Web: over the keyboard of a phone the field one types in can
+              // still be seen.
+              child: KeyboardShift(
+                keyboard: webKeyboard,
+                child: Stack(
+                  textDirection: TextDirection.ltr,
+                  children: <Widget>[
+                    // Web: fonts for characters our fonts lack are fetched
+                    // ahead of time (see FontWarmup).
+                    if (kIsWeb) const FontWarmup(),
+                    child ?? const SizedBox.shrink(),
+                    // A friend's invitation, over every screen.
+                    Positioned.fill(child: InviteBanner(navigator: _navigator)),
+                    // A friend request: accept or decline it on any screen.
+                    const Positioned.fill(child: FriendRequestBanner()),
+                    if (_isPortraitPhone(context)) const Positioned.fill(child: _RotateHint()),
+                    // The preview site of the work in progress says so.
+                    if (BuildInfo.preview) const Positioned.fill(child: _PreviewRibbon()),
+                  ],
+                ),
               ),
             ),
           ),
@@ -130,7 +138,10 @@ class _RotateHint extends StatelessWidget {
               Text(
                 s.rotatePhone,
                 textAlign: TextAlign.center,
+                // (Over the screens: nothing here hands down the app's font.)
                 style: const TextStyle(
+                  fontFamily: appFont,
+                  fontFamilyFallback: appFontFallback,
                   fontSize: 20,
                   color: Colors.white,
                   fontWeight: FontWeight.w700,

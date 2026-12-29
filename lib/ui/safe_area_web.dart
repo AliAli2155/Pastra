@@ -10,6 +10,23 @@ external JSFunction? get _helper;
 @JS('pastraSafeArea')
 external String _safeArea();
 
+@JS('pastraKeyboard')
+external JSFunction? get _keyboardHelper;
+
+@JS('pastraKeyboard')
+external void _keyboard(JSFunction tell);
+
+/// How much of the page the phone's keyboard covers now (see KeyboardShift).
+final ValueNotifier<double> webKeyboard = _watchKeyboard();
+
+ValueNotifier<double> _watchKeyboard() {
+  final height = ValueNotifier<double>(0);
+  try {
+    if (_keyboardHelper != null) _keyboard(((JSNumber covered) => height.value = covered.toDartDouble).toJS);
+  } catch (_) {}
+  return height;
+}
+
 /// The notch / home bar insets of the phone. The page draws over the whole
 /// screen, so the content has to stay out of these by itself.
 EdgeInsets webSafeArea() {

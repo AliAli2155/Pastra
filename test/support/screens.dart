@@ -17,7 +17,6 @@ import 'package:pastra/game/progression.dart';
 import 'package:pastra/game/seats.dart';
 import 'package:pastra/online/social_service.dart';
 import 'package:pastra/ui/fx/fx.dart';
-import 'package:pastra/ui/premium/premium.dart';
 import 'package:pastra/ui/screens/game_screen.dart';
 import 'package:pastra/ui/screens/home_screen.dart';
 import 'package:pastra/ui/screens/level_path_screen.dart';
@@ -82,12 +81,7 @@ class _Lobby extends StatelessWidget {
 Future<void> _openQuickGame(WidgetTester tester) async {
   final context = tester.element(find.byType(Scaffold).first);
   final settings = SettingsScope.read(context);
-  unawaited(showDialog<void>(
-    context: context,
-    builder: (_) => PremiumDialog(
-      child: NewGameSheet(initialPlayers: settings.players, initialLevel: settings.level),
-    ),
-  ));
+  unawaited(showNewGame(context, players: settings.players, level: settings.level));
   await tester.pumpAndSettle();
 }
 

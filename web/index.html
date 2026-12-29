@@ -290,6 +290,23 @@
         .map(function (v) { return parseFloat(v) || 0; }).join(',');
     };
   </script>
+  <script>
+    // The keyboard of a phone lies over the page: calls tell(height) with the
+    // CSS pixels of the game it covers, 0 when it is gone. (The browser's own
+    // bars change a little of the height too: that is no keyboard.)
+    window.pastraKeyboard = function (tell) {
+      var view = window.visualViewport, last = 0;
+      if (!view) return;
+      function look() {
+        var game = document.getElementById('app').getBoundingClientRect();
+        var covered = Math.round(game.bottom - view.offsetTop - view.height);
+        if (covered < 90) covered = 0;
+        if (covered !== last) { last = covered; tell(covered); }
+      }
+      view.addEventListener('resize', look);
+      view.addEventListener('scroll', look);
+    };
+  </script>
   <div id="loading">
     <div class="fan" aria-hidden="true">
       <div class="card left"></div>

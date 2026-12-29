@@ -29,6 +29,7 @@ class OnlineStrings {
   String get create2v2 => _t('create2v2');
   String get shareCode => _t('shareCode');
   String get waiting => _t('waiting');
+  String get freeSeat => _t('freeSeat');
   String get botFills => _t('botFills');
   String get host => _t('host');
   String get you => _t('you');
@@ -126,6 +127,7 @@ class OnlineStrings {
       'create2v2': 'Create 2v2 room',
       'shareCode': 'Share this code with your friends',
       'waiting': 'Waiting for a player…',
+      'freeSeat': 'Free seat',
       'botFills': 'Empty seats are played by the computer',
       'host': 'host',
       'you': 'you',
@@ -216,6 +218,7 @@ class OnlineStrings {
       'create2v2': 'Δωμάτιο 2v2',
       'shareCode': 'Στείλε αυτόν τον κωδικό στους φίλους σου',
       'waiting': 'Αναμονή παίκτη…',
+      'freeSeat': 'Κενή θέση',
       'botFills': 'Οι κενές θέσεις παίζονται από τον υπολογιστή',
       'host': 'οικοδεσπότης',
       'you': 'εσύ',
@@ -306,6 +309,7 @@ class OnlineStrings {
       'create2v2': '2v2 oda oluştur',
       'shareCode': 'Bu kodu arkadaşlarına gönder',
       'waiting': 'Oyuncu bekleniyor…',
+      'freeSeat': 'Boş koltuk',
       'botFills': 'Boş koltukları bilgisayar oynar',
       'host': 'kurucu',
       'you': 'sen',
@@ -396,6 +400,7 @@ class OnlineStrings {
       'create2v2': '2v2-Raum erstellen',
       'shareCode': 'Teile diesen Code mit deinen Freunden',
       'waiting': 'Warte auf einen Spieler…',
+      'freeSeat': 'Freier Platz',
       'botFills': 'Freie Plätze spielt der Computer',
       'host': 'Gastgeber',
       'you': 'du',
@@ -486,6 +491,7 @@ class OnlineStrings {
       'create2v2': 'Créer une salle 2v2',
       'shareCode': 'Partage ce code avec tes amis',
       'waiting': 'En attente d’un joueur…',
+      'freeSeat': 'Place libre',
       'botFills': 'Les places libres sont jouées par l’ordinateur',
       'host': 'hôte',
       'you': 'toi',
@@ -576,6 +582,7 @@ class OnlineStrings {
       'create2v2': 'Crear sala 2v2',
       'shareCode': 'Comparte este código con tus amigos',
       'waiting': 'Esperando a un jugador…',
+      'freeSeat': 'Sitio libre',
       'botFills': 'Los puestos libres los juega el ordenador',
       'host': 'anfitrión',
       'you': 'tú',
@@ -666,6 +673,7 @@ class OnlineStrings {
       'create2v2': 'Crea stanza 2v2',
       'shareCode': 'Condividi questo codice con i tuoi amici',
       'waiting': 'In attesa di un giocatore…',
+      'freeSeat': 'Posto libero',
       'botFills': 'I posti liberi li gioca il computer',
       'host': 'host',
       'you': 'tu',
@@ -756,6 +764,7 @@ class OnlineStrings {
       'create2v2': 'Criar sala 2v2',
       'shareCode': 'Partilha este código com os teus amigos',
       'waiting': 'À espera de um jogador…',
+      'freeSeat': 'Lugar livre',
       'botFills': 'Os lugares livres são jogados pelo computador',
       'host': 'anfitrião',
       'you': 'tu',
@@ -846,6 +855,7 @@ class OnlineStrings {
       'create2v2': 'Комната 2v2',
       'shareCode': 'Отправь этот код друзьям',
       'waiting': 'Ждём игрока…',
+      'freeSeat': 'Свободно',
       'botFills': 'Свободные места занимает компьютер',
       'host': 'хозяин',
       'you': 'ты',
@@ -936,6 +946,7 @@ class OnlineStrings {
       'create2v2': 'Стая 2v2',
       'shareCode': 'Изпрати този код на приятелите си',
       'waiting': 'Чакане на играч…',
+      'freeSeat': 'Свободно място',
       'botFills': 'Свободните места се играят от компютъра',
       'host': 'домакин',
       'you': 'ти',
@@ -1026,6 +1037,7 @@ class OnlineStrings {
       'create2v2': 'غرفة 2v2',
       'shareCode': 'أرسل هذا الرمز إلى أصدقائك',
       'waiting': 'بانتظار لاعب…',
+      'freeSeat': 'مقعد فارغ',
       'botFills': 'المقاعد الفارغة يلعبها الحاسوب',
       'host': 'المضيف',
       'you': 'أنت',
@@ -1116,6 +1128,7 @@ class OnlineStrings {
       'create2v2': '创建 2v2 房间',
       'shareCode': '把这个码发给你的朋友',
       'waiting': '等待玩家…',
+      'freeSeat': '空位',
       'botFills': '空位由电脑来玩',
       'host': '房主',
       'you': '你',

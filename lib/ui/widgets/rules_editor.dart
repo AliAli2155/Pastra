@@ -9,11 +9,14 @@ import '../theme.dart';
 /// options) and the time per move. Shown from the Play area (new offline
 /// game, new online room), not in the general settings.
 class RulesEditor extends StatelessWidget {
-  const RulesEditor({super.key, this.wide = false});
+  const RulesEditor({super.key, this.wide = false, this.low = false});
 
   /// Two columns side by side (the scoring rules left, the jack options and
   /// the time right) instead of one long column.
   final bool wide;
+
+  /// Rows closer together (a phone held sideways).
+  final bool low;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,7 @@ class RulesEditor extends StatelessWidget {
     final rules = settings.rules;
 
     Widget label(String text, {String? hint}) => Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+          padding: EdgeInsets.fromLTRB(4, low ? 7 : 12, 4, low ? 4 : 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -122,13 +125,28 @@ class RulesEditor extends StatelessWidget {
           children: children,
         );
     if (!wide) return column(<Widget>[...scoring, ...more]);
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Expanded(child: column(scoring)),
         const SizedBox(width: 20),
         Expanded(child: column(more)),
       ],
+    );
+    if (!low) return row;
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        listTileTheme: const ListTileThemeData(visualDensity: VisualDensity.compact, minVerticalPadding: 2),
+        segmentedButtonTheme: SegmentedButtonThemeData(
+          style: theme.segmentedButtonTheme.style?.copyWith(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 42)),
+          ),
+        ),
+      ),
+      child: row,
     );
   }
 }
@@ -144,17 +162,18 @@ Future<void> showRulesDialog(BuildContext context) {
       // sideways) show everything at once: the dialog is scaled down to fit
       // instead of scrolling. Only a narrow upright phone scrolls.
       final wide = screen.width >= 720;
-      final fit = wide || screen.height < 480;
+      final low = screen.height < 480;
+      final fit = wide || low;
       final editor = Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: RulesEditor(wide: wide),
+        padding: EdgeInsets.fromLTRB(16, 0, 16, low ? 10 : 8),
+        child: RulesEditor(wide: wide, low: low && wide),
       );
       final body = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+            padding: EdgeInsets.fromLTRB(20, low ? 8 : 14, low ? 16 : 8, 0),
             child: Row(
               children: <Widget>[
                 const Icon(Icons.tune_rounded, color: PastraColors.gold),
@@ -165,19 +184,28 @@ Future<void> showRulesDialog(BuildContext context) {
                     style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900),
                   ),
                 ),
-                IconButton(
-                  tooltip: s.ok,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(dialog).pop(),
-                ),
+                // Low: OK up here saves a whole row, so the rest stays bigger.
+                if (low)
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size(110, 42)),
+                    onPressed: () => Navigator.of(dialog).pop(),
+                    child: Text(s.ok),
+                  )
+                else
+                  IconButton(
+                    tooltip: s.ok,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(dialog).pop(),
+                  ),
               ],
             ),
           ),
           if (fit) editor else Flexible(child: SingleChildScrollView(child: editor)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-            child: FilledButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(s.ok)),
-          ),
+          if (!low)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: FilledButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(s.ok)),
+            ),
         ],
       );
       return Dialog(

@@ -59,18 +59,18 @@ void main() {
               top: false,
               child: LobbyLayout(
                 codeCard: RoomCodeCard(code: '3920', onInviteFriends: host ? () {} : null),
-                table: RoomTable(info: info, small: players == 4),
+                table: players == 4
+                    ? RoomSeatMap(
+                        info: info,
+                        mySeat: host ? 0 : 1,
+                        picked: host ? 3 : null,
+                        onTap: host ? (_) {} : null,
+                        onSit: host ? null : (_) {},
+                      )
+                    : RoomTable(info: info),
                 seats: <Widget>[
-                  for (var i = 0; i < players; i++)
-                    RoomSeatRow(
-                      info: info,
-                      index: i,
-                      mine: host ? i == 0 : i == 1,
-                      compact: players == 4,
-                      picked: host && players == 4 && i == 3,
-                      onTap: host && i > 0 ? () {} : null,
-                      onSit: !host && i > 1 && info.seats[i].uid == null ? () {} : null,
-                    ),
+                  if (players == 2)
+                    for (var i = 0; i < 2; i++) RoomSeatRow(info: info, index: i, mine: i == (host ? 0 : 1)),
                 ],
                 actions: host
                     ? <Widget>[

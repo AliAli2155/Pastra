@@ -17,9 +17,16 @@ import '../../online/social_service.dart';
 import '../premium/premium.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
+import '../widgets/friend_request_banner.dart';
 import '../widgets/game_header.dart';
 import '../widgets/profile_card.dart';
+import '../widgets/text_prompt.dart';
 import 'online_screen.dart';
+
+/// Opens the friends screen (it lists the friend requests itself).
+class FriendsRoute extends MaterialPageRoute<void> with ShowsFriendRequests<void> {
+  FriendsRoute() : super(builder: (_) => const FriendsScreen());
+}
 
 /// People met online: favourites first, then the most recent. One tap opens
 /// a private table and invites them.
@@ -118,7 +125,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
     final t = SocialStrings(settings.language);
     final o = OnlineStrings(settings.language);
     final messenger = ScaffoldMessenger.of(context);
-    final text = await showDialog<String>(context: context, builder: (_) => const _AddFriendDialog());
+    final text = await askFriendCode(context);
     if (text == null || !mounted) return;
     final parsed = PlayerHandle.parse(text);
     if (parsed == null) {
@@ -211,24 +218,32 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (recent.isNotEmpty) group(t.recent, Icons.history_rounded, PastraColors.teal, recent),
     ];
     return Scaffold(
+      appBar: GameAppBar(
+        title: Text(t.friends),
+        icon: Icons.people_alt_rounded,
+        actions: <Widget>[
+          FilledButton.icon(
+            // As high as the back button on the other side.
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              maximumSize: const Size(double.infinity, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: _busy ? null : _addFriend,
+            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(t.addFriend, maxLines: 1)),
+          ),
+        ],
+      ),
       body: Felt(
         child: SafeArea(
+          top: false,
           bottom: false,
           child: Stack(
             children: <Widget>[
               Column(
                 children: <Widget>[
-                  GameHeader(
-                    title: t.friends,
-                    icon: Icons.people_alt_rounded,
-                    trailing: <Widget>[
-                      FilledButton.icon(
-                        onPressed: _busy ? null : _addFriend,
-                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                        label: FittedBox(fit: BoxFit.scaleDown, child: Text(t.addFriend, maxLines: 1)),
-                      ),
-                    ],
-                  ),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) {
@@ -268,7 +283,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 640),
                             child: ListView(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                               children: <Widget>[
                                 const _MyCodeCard(),
                                 requests,
@@ -358,64 +373,34 @@ class _HandleText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(text: name, style: const TextStyle(color: Colors.white)),
-          if (tag.isNotEmpty) TextSpan(text: ' #$tag', style: const TextStyle(color: PastraColors.gold)),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: size, fontWeight: FontWeight.w900),
+    final style = TextStyle(color: Colors.white, fontSize: size, fontWeight: FontWeight.w800);
+    // A long name gets shorter, the number stays: it is what friends type.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
+        if (tag.isNotEmpty) Text(' #$tag', maxLines: 1, style: style.copyWith(color: PastraColors.gold)),
+      ],
     );
   }
 }
 
-class _AddFriendDialog extends StatefulWidget {
-  const _AddFriendDialog();
-
-  @override
-  State<_AddFriendDialog> createState() => _AddFriendDialogState();
-}
-
-class _AddFriendDialogState extends State<_AddFriendDialog> {
-  final TextEditingController _text = TextEditingController();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = SocialStrings(SettingsScope.of(context).language);
-    void done() => Navigator.of(context).pop(_text.text);
-    return DialogPop(child: AlertDialog(
-      icon: const Icon(Icons.person_add_alt_1_rounded, color: PastraColors.gold, size: 40),
-      title: Text(t.addFriend, textAlign: TextAlign.center),
-      content: TextField(
-        controller: _text,
-        autofocus: true,
-        maxLength: 24,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        decoration: InputDecoration(
-          hintText: 'Player #1270',
-          helperText: t.addFriendHint,
-          filled: true,
-          fillColor: Colors.black.withValues(alpha: 0.25),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        onSubmitted: (_) => done(),
-      ),
-      actions: <Widget>[
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(Strings.of(context).cancel)),
-        FilledButton(onPressed: done, child: Text(t.add)),
-      ],
-    ));
-  }
+/// Asks for a friend's name and code, like Player #1270.
+Future<String?> askFriendCode(BuildContext context) {
+  final language = SettingsScope.read(context).language;
+  final t = SocialStrings(language);
+  return showDialog<String>(
+    context: context,
+    builder: (_) => TextPrompt(
+      icon: Icons.person_add_alt_1_rounded,
+      title: t.addFriend,
+      hint: 'Player #1270',
+      note: t.addFriendHint,
+      maxLength: 24,
+      cancel: Strings(language).cancel,
+      confirm: t.add,
+    ),
+  );
 }
 
 class _FriendRow extends StatelessWidget {
@@ -580,10 +565,13 @@ class _InviteSheetState extends State<_InviteSheet> {
     final t = SocialStrings(settings.language);
     final friends = settings.friends;
     return SafeArea(
+      // The sheet is in the middle, away from the notch.
+      left: false,
+      right: false,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.92),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

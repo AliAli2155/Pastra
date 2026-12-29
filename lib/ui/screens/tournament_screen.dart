@@ -83,11 +83,11 @@ class _TournamentScreenState extends State<TournamentScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final bracket = FittedBox(
+    Widget bracket({required bool low}) => FittedBox(
       fit: BoxFit.scaleDown,
       child: SizedBox(
         width: 560,
-        height: 330,
+        height: low ? 280 : 330,
         child: Row(
           children: <Widget>[
             for (var r = 0; r < Tournament.rounds; r++) ...<Widget>[
@@ -99,12 +99,14 @@ class _TournamentScreenState extends State<TournamentScreen> {
       ),
     );
     final panel = _statusPanel(s);
-    Widget board({required bool expand}) => SectionPanel(
-          title: s.tournament,
+    // On a phone held sideways the bracket takes the place of its title (the
+    // app bar says the same), or the names would get too small to read.
+    Widget board({required bool expand, bool low = false}) => SectionPanel(
+          title: low ? null : s.tournament,
           icon: Icons.account_tree_rounded,
           accent: PastraColors.teal,
           expand: expand,
-          child: Center(child: bracket),
+          child: Center(child: bracket(low: low)),
         );
     return Scaffold(
       appBar: GameAppBar(icon: Icons.emoji_events_rounded, title: Text(s.tournament)),
@@ -117,18 +119,19 @@ class _TournamentScreenState extends State<TournamentScreen> {
               // on the right. Upright: the card on top.
               final wide = box.maxWidth > box.maxHeight && box.maxWidth >= 640;
               if (wide) {
+                final low = box.maxHeight < 420;
                 return Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1180, maxHeight: 540),
                     child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: low ? 10 : 16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       SizedBox(width: box.maxWidth >= 1000 ? 360 : 300, child: panel),
                       const SizedBox(width: 16),
                       // As high as the match card: both end on the same line.
-                      Expanded(child: board(expand: true)),
+                      Expanded(child: board(expand: true, low: low)),
                     ],
                   ),
                     ),

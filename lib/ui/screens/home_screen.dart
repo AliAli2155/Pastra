@@ -81,8 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _open(Widget screen) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  Future<void> _open(Widget screen) => _openRoute(MaterialPageRoute<void>(builder: (_) => screen));
+
+  Future<void> _openRoute(Route<void> route) async {
+    await Navigator.of(context).push(route);
     if (mounted) setState(() {});
   }
 
@@ -112,12 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// A quick game against the computer: players and level first.
   Future<void> _quickGame() async {
     final current = SettingsScope.read(context);
-    final choice = await showDialog<NewGameChoice>(
-      context: context,
-      builder: (_) => PremiumDialog(
-        child: NewGameSheet(initialPlayers: current.players, initialLevel: current.level),
-      ),
-    );
+    final choice = await showNewGame(context, players: current.players, level: current.level);
     if (choice == null || !mounted) return;
     if (choice.training) {
       await _training();
@@ -195,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Tile(
         Icons.people_alt_rounded,
         SocialStrings(settings.language).friends,
-        () => _open(const FriendsScreen()),
+        () => _openRoute(FriendsRoute()),
         badge: SocialService.instance.requests.value.length,
       ),
       _Tile(Icons.insights_rounded, s.statistics, () => _open(const StatsScreen())),
@@ -819,6 +816,17 @@ class NewGameChoice {
 }
 
 /// The quick game set-up: game type, difficulty, the rules and "Start".
+/// (On a phone held sideways the window is wide: two columns.)
+Future<NewGameChoice?> showNewGame(BuildContext context, {required int players, required AiLevel level}) {
+  return showDialog<NewGameChoice>(
+    context: context,
+    builder: (dialog) => PremiumDialog(
+      maxWidth: MediaQuery.sizeOf(dialog).height < 430 ? 720 : 580,
+      child: NewGameSheet(initialPlayers: players, initialLevel: level),
+    ),
+  );
+}
+
 class NewGameSheet extends StatefulWidget {
   const NewGameSheet({super.key, required this.initialPlayers, required this.initialLevel});
 
@@ -847,123 +855,154 @@ class _NewGameSheetState extends State<NewGameSheet> {
     // A phone held sideways is low: less space between the rows.
     final compact = MediaQuery.sizeOf(context).height < 430;
     final gap = compact ? 10.0 : 16.0;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(24, compact ? 14 : 22, 24, compact ? 10 : 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(s.playOffline, maxLines: 1, overflow: TextOverflow.ellipsis, style: PremiumText.eyebrow),
-                      const SizedBox(height: 2),
-                      Text(
-                        s.quickGame,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: PremiumText.title.copyWith(fontSize: compact ? 23 : 28),
-                      ),
-                    ],
-                  ),
-                ),
-                GlassIconButton(
-                  icon: Icons.close_rounded,
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            SizedBox(height: gap),
-            Text(s.gameType, style: PremiumText.label),
-            const SizedBox(height: 8),
-            // Both pills as high as the taller one (a hint may take two lines).
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Expanded(
-                    child: ChoicePill(
-                      icon: Icons.person_rounded,
-                      label: s.mode1v1,
-                      hint: s.mode1v1Hint,
-                      selected: _players == 2,
-                      onTap: () => setState(() => _players = 2),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ChoicePill(
-                      icon: Icons.groups_rounded,
-                      label: s.mode2v2,
-                      hint: s.mode2v2Hint,
-                      selected: _players == 4,
-                      onTap: () => setState(() => _players = 4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: gap),
-            Text(s.difficulty, style: PremiumText.label),
-            const SizedBox(height: 8),
-            // Six levels from the easiest to the strongest, in two rows, and
-            // a line on how the chosen one plays.
-            for (var row = 0; row < 2; row++) ...<Widget>[
-              if (row > 0) const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  for (var i = 0; i < 3; i++) ...<Widget>[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: ChoicePill(
-                        label: s.level(AiLevel.ordered[row * 3 + i]),
-                        selected: _level == AiLevel.ordered[row * 3 + i],
-                        onTap: () => setState(() => _level = AiLevel.ordered[row * 3 + i]),
-                      ),
-                    ),
-                  ],
-                ],
+    final header = Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(s.playOffline, maxLines: 1, overflow: TextOverflow.ellipsis, style: PremiumText.eyebrow),
+              const SizedBox(height: 2),
+              Text(
+                s.quickGame,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PremiumText.title.copyWith(fontSize: compact ? 23 : 28),
               ),
             ],
-            const SizedBox(height: 6),
-            Text(
-              s.levelInfo(_level),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: PremiumText.secondary,
+          ),
+        ),
+        GlassIconButton(
+          icon: Icons.close_rounded,
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+    final type = <Widget>[
+      Text(s.gameType, style: PremiumText.label),
+      const SizedBox(height: 8),
+      // Both pills as high as the taller one (a hint may take two lines).
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: ChoicePill(
+                icon: Icons.person_rounded,
+                label: s.mode1v1,
+                hint: s.mode1v1Hint,
+                selected: _players == 2,
+                onTap: () => setState(() => _players = 2),
+              ),
             ),
-            SizedBox(height: gap),
-            // The rules of the game (target, cards per deal, …): changed here,
-            // not in the general settings.
-            const RulesButton(),
-            SizedBox(height: gap),
-            GoldButton(
-              label: s.start,
-              icon: Icons.play_arrow_rounded,
-              height: compact ? 50 : 56,
-              onPressed: () => Navigator.of(context).pop(NewGameChoice(_players, _level)),
-            ),
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).pop(const NewGameChoice(2, AiLevel.easy, training: true)),
-                icon: const Icon(Icons.school_rounded, size: 18),
-                label: Text(
-                  '${social.training} · ${social.trainingHint}',
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ChoicePill(
+                icon: Icons.groups_rounded,
+                label: s.mode2v2,
+                hint: s.mode2v2Hint,
+                selected: _players == 4,
+                onTap: () => setState(() => _players = 4),
               ),
             ),
           ],
+        ),
+      ),
+    ];
+    final difficulty = <Widget>[
+      Text(s.difficulty, style: PremiumText.label),
+      const SizedBox(height: 8),
+      // Six levels from the easiest to the strongest, in two rows, and
+      // a line on how the chosen one plays.
+      for (var row = 0; row < 2; row++) ...<Widget>[
+        if (row > 0) const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            for (var i = 0; i < 3; i++) ...<Widget>[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: ChoicePill(
+                  label: s.level(AiLevel.ordered[row * 3 + i]),
+                  selected: _level == AiLevel.ordered[row * 3 + i],
+                  onTap: () => setState(() => _level = AiLevel.ordered[row * 3 + i]),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+      const SizedBox(height: 6),
+      Text(
+        s.levelInfo(_level),
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: PremiumText.secondary,
+      ),
+    ];
+    final start = GoldButton(
+      label: s.start,
+      icon: Icons.play_arrow_rounded,
+      height: compact ? 50 : 56,
+      onPressed: () => Navigator.of(context).pop(NewGameChoice(_players, _level)),
+    );
+    final training = Center(
+      child: TextButton.icon(
+        onPressed: () => Navigator.of(context).pop(const NewGameChoice(2, AiLevel.easy, training: true)),
+        icon: const Icon(Icons.school_rounded, size: 18),
+        label: Text(
+          '${social.training} · ${social.trainingHint}',
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+    return SafeArea(
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, compact ? 14 : 22, 24, compact ? 10 : 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              header,
+              SizedBox(height: gap),
+              // The rules of the game (target, cards per deal, …) are changed
+              // here, not in the general settings.
+              if (compact && box.maxWidth >= 600) ...<Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[...type, SizedBox(height: gap), const RulesButton()],
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: difficulty),
+                    ),
+                  ],
+                ),
+                SizedBox(height: gap),
+                start,
+              ] else ...<Widget>[
+                ...type,
+                SizedBox(height: gap),
+                ...difficulty,
+                SizedBox(height: gap),
+                const RulesButton(),
+                SizedBox(height: gap),
+                start,
+              ],
+              const SizedBox(height: 4),
+              training,
+            ],
+          ),
         ),
       ),
     );

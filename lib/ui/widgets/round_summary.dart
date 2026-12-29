@@ -298,6 +298,8 @@ class RoundSummaryPanel extends StatelessWidget {
       ],
     );
 
+    // On a phone held sideways the sheet keeps clear of the notch.
+    final edges = MediaQuery.paddingOf(context);
     // The sheet fades and grows in when the round ends.
     final panel = TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -310,7 +312,7 @@ class RoundSummaryPanel extends StatelessWidget {
       child: Container(
         color: const Color(0xBF0A0B0D),
         alignment: Alignment.center,
-        padding: const EdgeInsets.all(10),
+        padding: EdgeInsets.fromLTRB(max(10, edges.left), max(10, edges.top), max(10, edges.right), max(10, edges.bottom)),
         child: LayoutBuilder(
           builder: (context, box) {
             // Sideways: the score sheet on the left, the game score and the
@@ -319,8 +321,9 @@ class RoundSummaryPanel extends StatelessWidget {
             // Big screens: the whole panel grows (text and width) up to 1.6x.
             // A phone held sideways grows a little too, as far as it still fits
             // (the game-over panel is taller than the round panel).
+            final needed = over ? 350 : (ready != null ? 370 : 310);
             final zoom = wide
-                ? min(box.maxWidth / 700, box.maxHeight / (over ? 350 : (ready != null ? 370 : 310))).clamp(1.0, 1.6).toDouble()
+                ? min(box.maxWidth / 700, box.maxHeight / needed).clamp(1.0, 1.6).toDouble()
                 : (box.maxWidth / 400).clamp(1.0, 1.4).toDouble();
             final content = wide
                 ? Row(
@@ -343,20 +346,29 @@ class RoundSummaryPanel extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[header, const SizedBox(height: 10), sheet, const SizedBox(height: 14), side],
                   );
+            // A stone tablet; golden while we celebrate a win.
+            final tablet = Tablet(
+              radius: 26,
+              glow: over && weWon,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: content,
+            );
+            // Lower than the sheet needs (a phone's browser): all of it a
+            // little smaller, over the same width, instead of scrolling.
+            final low = wide && box.maxHeight < needed;
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(zoom)),
-              child: SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: (wide ? 820 : 460) * zoom),
-                  // A stone tablet; golden while we celebrate a win.
-                  child: Tablet(
-                    radius: 26,
-                    glow: over && weWon,
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                    child: content,
-                  ),
-                ),
-              ),
+              child: low
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: min(820, box.maxWidth * needed / box.maxHeight), child: tablet),
+                    )
+                  : SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: (wide ? 820 : 460) * zoom),
+                        child: tablet,
+                      ),
+                    ),
             );
           },
         ),

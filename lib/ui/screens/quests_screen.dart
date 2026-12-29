@@ -94,10 +94,11 @@ class _QuestsScreenState extends State<QuestsScreen> {
     final quests = settings.quests;
     final claimedCount = quests.where((q) => q.claimed).length;
 
-    Widget card(QuestState q, {required bool tall}) => _QuestCard(
+    Widget card(QuestState q, {required bool tall, bool dense = false}) => _QuestCard(
           quest: q,
           p: p,
           tall: tall,
+          dense: dense,
           canReroll: settings.canRerollQuest && q.progress == 0 && !q.done,
           onClaim: () => _claim(q),
           onReroll: () => settings.rerollQuest(q.def.id),
@@ -112,22 +113,23 @@ class _QuestsScreenState extends State<QuestsScreen> {
         );
 
     return Scaffold(
+      appBar: GameAppBar(
+        title: Text(p.quests),
+        icon: Icons.task_alt_rounded,
+        actions: <Widget>[
+          HeaderPill(
+            icon: Icons.schedule_rounded,
+            text: p.questsNew(p.duration(Quests.untilTomorrow(DateTime.now()))),
+          ),
+        ],
+      ),
       body: Felt(
         child: SafeArea(
+          top: false,
           child: Stack(
             children: <Widget>[
               Column(
                 children: <Widget>[
-                  GameHeader(
-                    title: p.quests,
-                    icon: Icons.task_alt_rounded,
-                    trailing: <Widget>[
-                      HeaderPill(
-                        icon: Icons.schedule_rounded,
-                        text: p.questsNew(p.duration(Quests.untilTomorrow(DateTime.now()))),
-                      ),
-                    ],
-                  ),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) {
@@ -156,7 +158,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         final content = SizedBox(
                           height: h,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                            padding: EdgeInsets.fromLTRB(14, 10, 14, h < 400 ? 8 : 14),
                             child: Center(
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(maxWidth: 1100, maxHeight: 460),
@@ -173,6 +175,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                                           final fill = side.maxHeight >= quests.length * 120 + 24;
                                           final column = Column(
                                             mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             crossAxisAlignment: CrossAxisAlignment.stretch,
                                             children: <Widget>[
                                               for (final q in quests)
@@ -185,13 +188,21 @@ class _QuestsScreenState extends State<QuestsScreen> {
                                                   )
                                                 else
                                                   Padding(
-                                                    padding: const EdgeInsets.only(bottom: 10),
-                                                    child: card(q, tall: false),
+                                                    padding: const EdgeInsets.only(bottom: 6),
+                                                    child: card(q, tall: false, dense: true),
                                                   ),
                                               hint,
                                             ],
                                           );
-                                          return fill ? column : SingleChildScrollView(child: column);
+                                          if (fill) return column;
+                                          // A low window: the hint ends level with the
+                                          // chest; longer quests scroll.
+                                          return SingleChildScrollView(
+                                            child: ConstrainedBox(
+                                              constraints: BoxConstraints(minHeight: side.maxHeight),
+                                              child: column,
+                                            ),
+                                          );
                                         },
                                       ),
                                     ),
@@ -336,11 +347,15 @@ class _QuestCard extends StatelessWidget {
     required this.canReroll,
     required this.onClaim,
     required this.onReroll,
+    this.dense = false,
   });
 
   final QuestState quest;
   final ProgressStrings p;
   final bool tall;
+
+  /// Less space at the edges (a phone held sideways).
+  final bool dense;
   final bool canReroll;
   final VoidCallback onClaim;
   final VoidCallback onReroll;
@@ -425,10 +440,11 @@ class _QuestCard extends StatelessWidget {
                 disabledBackgroundColor: PastraColors.glass,
                 disabledForegroundColor: PastraColors.muted,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                textStyle: const TextStyle(fontFamily: appFont, fontFamilyFallback: appFontFallback, fontWeight: FontWeight.w800, fontSize: 15),
               ),
               onPressed: ready ? onClaim : null,
-              child: Text(p.claim),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(p.claim, maxLines: 1)),
             ),
     );
 
@@ -477,6 +493,7 @@ class _QuestCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Row(children: <Widget>[Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: stars)), reroll]),
@@ -497,7 +514,7 @@ class _QuestCard extends StatelessWidget {
       radius: radius,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
-        padding: EdgeInsets.fromLTRB(14, tall ? 10 : 10, tall ? 10 : 12, 12),
+        padding: dense ? const EdgeInsets.fromLTRB(14, 4, 12, 8) : EdgeInsets.fromLTRB(14, 10, tall ? 10 : 12, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
           gradient: LinearGradient(
@@ -677,7 +694,7 @@ class _ChestPanel extends StatelessWidget {
                 disabledBackgroundColor: Colors.white10,
                 disabledForegroundColor: Colors.white38,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                textStyle: const TextStyle(fontFamily: appFont, fontFamilyFallback: appFontFallback, fontWeight: FontWeight.w800, fontSize: 15),
               ),
               onPressed: ready ? onOpen : null,
               icon: Icon(ready ? Icons.lock_open_rounded : Icons.lock_rounded, size: 18),

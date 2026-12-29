@@ -112,31 +112,39 @@ class _TableCard extends StatelessWidget {
               child: Center(child: _MiniTable(seats: table.players, taken: table.joined)),
             ),
             const SizedBox(height: 12),
-            Text(
-              t.tableOf(name),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: PastraColors.text, fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              '${table.players == 4 ? s.mode2v2 : s.mode1v1} · ${s.level(table.level)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: PremiumText.secondary,
-            ),
-            const SizedBox(height: 12),
+            // The way in next to the name: a low card, so that two rows of
+            // tables fit on a phone held sideways.
             Row(
               children: <Widget>[
-                if (table.stake > 0) Amount(chips: table.stake, size: 14),
-                const Spacer(),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        t.tableOf(name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: PastraColors.text, fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '${table.players == 4 ? s.mode2v2 : s.mode1v1} · ${s.level(table.level)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PremiumText.secondary,
+                      ),
+                    ],
+                  ),
+                ),
+                if (table.stake > 0) ...<Widget>[const SizedBox(width: 8), Amount(chips: table.stake, size: 14)],
+                const SizedBox(width: 8),
                 Text(
                   '${table.joined}/${table.players}',
                   style: const TextStyle(color: PastraColors.gold, fontSize: 16, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Container(
                   height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: PastraColors.teal.withValues(alpha: 0.14),

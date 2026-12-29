@@ -159,25 +159,49 @@ Future<void> showSeasonResult(BuildContext context, SeasonBadge badge) {
   final color = seasonTierColor(badge.tier);
   return showDialog<void>(
     context: context,
-    builder: (ctx) => DialogPop(child: AlertDialog(
-      icon: Icon(Icons.emoji_events_rounded, color: color, size: 56),
-      title: Text(p.seasonOver(p.seasonName(badge.season)), textAlign: TextAlign.center),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(badge.rank > 0 ? p.seasonPlace(badge.rank) : p.seasonPlayed, textAlign: TextAlign.center),
-          const SizedBox(height: 10),
-          SeasonBadgeTile(badge: badge),
-          const SizedBox(height: 10),
-          Text(
-            p.seasonReward(Seasons.rewardXp(badge.tier)),
-            style: const TextStyle(color: PastraColors.gold, fontSize: 18, fontWeight: FontWeight.w900),
-          ),
-        ],
+    // (Scaled down as a whole where the screen is low.)
+    builder: (ctx) => PremiumDialog(
+      maxWidth: 420,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(Icons.emoji_events_rounded, color: color, size: 34),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    p.seasonOver(p.seasonName(badge.season)),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: PastraColors.text, fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(badge.rank > 0 ? p.seasonPlace(badge.rank) : p.seasonPlayed, textAlign: TextAlign.center),
+            const SizedBox(height: 10),
+            Center(child: SeasonBadgeTile(badge: badge)),
+            const SizedBox(height: 10),
+            Text(
+              p.seasonReward(Seasons.rewardXp(badge.tier)),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: PastraColors.gold, fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: SizedBox(
+                width: 180,
+                child: GoldButton(label: 'OK', height: 46, fontSize: 16, onPressed: () => Navigator.of(ctx).pop()),
+              ),
+            ),
+          ],
+        ),
       ),
-      actions: <Widget>[
-        FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK')),
-      ],
-    )),
+    ),
   );
 }

@@ -66,7 +66,7 @@ class LevelPathScreen extends StatefulWidget {
 }
 
 class _LevelPathScreenState extends State<LevelPathScreen> {
-  static const double _cardW = 118;
+  static const double _cardW = 140;
   static const double _emptyW = 62;
   static const double _gap = 10;
 
@@ -81,12 +81,12 @@ class _LevelPathScreenState extends State<LevelPathScreen> {
   }
 
   /// Puts the player's level in the middle of the screen (once).
-  void _scrollToCurrent(int level, double viewport) {
+  void _scrollToCurrent(int level, double viewport, double padding) {
     if (_scrolled) return;
     _scrolled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      var start = 0.0;
+      var start = padding;
       for (var l = 1; l < level; l++) {
         start += _widthOf(l, level);
       }
@@ -109,20 +109,29 @@ class _LevelPathScreenState extends State<LevelPathScreen> {
     final progress = Progression.progress(settings.xp);
     final fraction = progress.needed == 0 ? 1.0 : progress.into / progress.needed;
     return Scaffold(
+      appBar: GameAppBar(
+        title: Text(p.levelPath),
+        icon: Icons.route_rounded,
+        actions: <Widget>[HeaderPill(icon: Icons.bolt_rounded, text: '${settings.xp} XP')],
+      ),
       body: Felt(
+        // The path itself runs from edge to edge, behind the notch too.
         child: SafeArea(
+          top: false,
+          left: false,
+          right: false,
           child: Column(
             children: <Widget>[
-              GameHeader(
-                title: p.levelPath,
-                icon: Icons.route_rounded,
-                trailing: <Widget>[HeaderPill(icon: Icons.bolt_rounded, text: '${settings.xp} XP')],
+              SafeArea(
+                top: false,
+                bottom: false,
+                child: _Summary(level: level, into: progress.into, needed: progress.needed),
               ),
-              _Summary(level: level, into: progress.into, needed: progress.needed),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    _scrollToCurrent(level, box.maxWidth);
+                    final notch = MediaQuery.paddingOf(context);
+                    _scrollToCurrent(level, box.maxWidth, 16 + notch.left);
                     // Never smaller than this: scroll down on tiny windows.
                     final h = max(box.maxHeight, 210.0);
                     final track = SizedBox(
@@ -130,7 +139,7 @@ class _LevelPathScreenState extends State<LevelPathScreen> {
                       child: ListView.builder(
                         controller: _scroll,
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.fromLTRB(16 + notch.left, 0, 16 + notch.right, 0),
                         itemCount: Progression.maxLevel,
                         itemBuilder: (context, i) => SizedBox(
                           width: _widthOf(i + 1, level),
@@ -176,7 +185,7 @@ class _Summary extends StatelessWidget {
       if (_rewardsAt(l).isNotEmpty) next = l;
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
         decoration: panelDecoration(radius: 18, highlight: true, shadow: false),
@@ -184,8 +193,9 @@ class _Summary extends StatelessWidget {
           children: <Widget>[
             PlayerAvatar(name: name, frame: settings.avatarFrame, pic: settings.avatarPic, size: 50),
             const SizedBox(width: 12),
-            Flexible(
-              flex: 2,
+            // As wide as the name (up to a third): the bar gets the rest.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.3),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -205,7 +215,6 @@ class _Summary extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              flex: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -491,7 +500,7 @@ class _RewardCard extends StatelessWidget {
             backgroundColor: PastraColors.gold,
             foregroundColor: Colors.black,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+            textStyle: const TextStyle(fontFamily: appFont, fontFamilyFallback: appFontFallback, fontSize: 12, fontWeight: FontWeight.w800),
           ),
           onPressed: use,
           child: Text(p.use),
@@ -501,7 +510,7 @@ class _RewardCard extends StatelessWidget {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
-      padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
+      padding: const EdgeInsets.fromLTRB(5, 7, 5, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: LinearGradient(
@@ -524,7 +533,7 @@ class _RewardCard extends StatelessWidget {
             child: Text(
               kind.toUpperCase(),
               maxLines: 1,
-              style: TextStyle(color: reached ? PastraColors.gold : Colors.white38, fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.6),
+              style: TextStyle(color: reached ? PastraColors.gold : Colors.white38, fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 0.6),
             ),
           ),
           const SizedBox(height: 4),

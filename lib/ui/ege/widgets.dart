@@ -118,13 +118,8 @@ class BevelButton extends StatelessWidget {
         radius: r,
         autofocus: autofocus,
         decoration: gold
-            ? BoxDecoration(
-                gradient: goldGradient,
-                borderRadius: r,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(color: PastraColors.goldBottom.withValues(alpha: 0.28), blurRadius: 22, offset: const Offset(0, 8)),
-                ],
-              )
+            // (No shadow: it is cut off at the edge and only darkens the corners.)
+            ? BoxDecoration(gradient: goldGradient, borderRadius: r)
             : glassDecoration(radius: radius),
         child: Center(
           child: Padding(

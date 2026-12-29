@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import '../../online/online_service.dart';
 import '../../online/room_session.dart';
 import '../../online/social_service.dart';
 import '../premium/premium.dart';
+import '../table_layout.dart';
 import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/game_header.dart';
@@ -345,7 +347,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
             tooltip: SocialStrings(settings.language).friends,
             onPressed: _busy
                 ? null
-                : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FriendsScreen())),
+                : () => Navigator.of(context).push(FriendsRoute()),
             icon: ValueListenableBuilder<List<PlayerStatus>>(
               valueListenable: SocialService.instance.requests,
               builder: (context, requests, _) => Badge(
@@ -615,7 +617,8 @@ class _OnlineScreenState extends State<OnlineScreen> {
   }
 
   /// A room of your own: 1 vs 1 or 2 vs 2, public or private, your rules.
-  Widget _createPanel(OnlineStrings t, Strings s) => SectionPanel(
+  Widget _createPanel(OnlineStrings t, Strings s, {bool compact = false}) => SectionPanel(
+        padding: compact ? _compactPanel : _panel,
         title: t.createRoom,
         icon: Icons.add_rounded,
         trailing: _visibilityPill(t),
@@ -653,8 +656,15 @@ class _OnlineScreenState extends State<OnlineScreen> {
         ),
       );
 
+  static const EdgeInsets _panel = EdgeInsets.fromLTRB(16, 14, 16, 16);
+
+  /// On a phone held sideways.
+  static const EdgeInsets _compactPanel = EdgeInsets.fromLTRB(14, 10, 14, 12);
+
   /// A friend's room: the four-digit code.
-  Widget _joinPanel(OnlineStrings t) => SectionPanel(
+  Widget _joinPanel(OnlineStrings t, {bool compact = false, bool expand = false}) => SectionPanel(
+        padding: compact ? _compactPanel : _panel,
+        expand: expand,
         title: t.joinRoom,
         icon: Icons.vpn_key_rounded,
         accent: PastraColors.teal,
@@ -712,20 +722,76 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   /// Landscape (phones held sideways, tablets, desktop): the quick match
   /// card on the left; rooms, cups, open tables and the leaderboard on the
-  /// right.
+  /// right (on a phone the last three lie under the quick match card, so that
+  /// everything fits).
   Widget _wide(OnlineStrings t, Strings s, AppSettings settings) {
     final error = _errorText();
     return LayoutBuilder(
       builder: (context, box) {
         final compact = box.maxHeight < 420;
         final gap = compact ? 10.0 : 14.0;
+        if (compact) {
+          final tiles = _moreTiles(t, height: 46);
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Expanded(child: _hero(t, settings, fill: true)),
+                          SizedBox(height: gap),
+                          Row(
+                            children: <Widget>[
+                              for (final (i, tile) in tiles.indexed) ...<Widget>[
+                                if (i > 0) SizedBox(width: gap),
+                                Expanded(child: tile),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: gap),
+                    // Both columns end on the same line; with an error under
+                    // the code field this one scrolls.
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, side) {
+                          final fill = error == null && side.maxHeight >= 335;
+                          final join = _joinPanel(t, compact: true, expand: fill);
+                          final rooms = Column(
+                            mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              _createPanel(t, s, compact: true),
+                              SizedBox(height: gap),
+                              if (fill) Expanded(child: join) else join,
+                              if (error != null) error,
+                            ],
+                          );
+                          return fill ? rooms : SingleChildScrollView(child: rooms);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
         // Not taller than this on a big window: the content stays compact
         // in the middle instead of stretching from top to bottom.
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1080, maxHeight: 520),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, compact ? 10 : 16, 16, compact ? 10 : 16),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -1135,24 +1201,22 @@ class _LobbyScreenState extends State<LobbyScreen> {
               final arrange = inLobby && widget.host != null;
               final guest = widget.guest;
               final choose = inLobby && guest != null && info.seatChoice;
-              final seats = <Widget>[
-                for (var i = 0; i < info.players; i++)
-                  RoomSeatRow(
-                    info: info,
-                    index: i,
-                    mine: guest?.mySeat == i || (widget.host != null && i == 0),
-                    compact: info.players == 4,
-                    picked: arrange && _picked == i,
-                    onTap: arrange && i > 0 && (_picked != null || info.seats[i].uid != null) ? () => _arrange(i) : null,
-                    onSit: choose && i > 0 && i != guest.mySeat && info.seats[i].uid == null
-                        ? () => guest.sitAt(i)
-                        : null,
-                  ),
-              ];
+              final mySeat = guest?.mySeat ?? 0;
               return LobbyLayout(
                 codeCard: codeCard,
-                table: RoomTable(info: info, small: info.players == 4),
-                seats: seats,
+                table: info.players == 4
+                    ? RoomSeatMap(
+                        info: info,
+                        mySeat: mySeat,
+                        picked: arrange ? _picked : null,
+                        onTap: arrange ? _arrange : null,
+                        onSit: choose ? guest.sitAt : null,
+                      )
+                    : RoomTable(info: info),
+                seats: <Widget>[
+                  if (info.players != 4)
+                    for (var i = 0; i < info.players; i++) RoomSeatRow(info: info, index: i, mine: mySeat == i),
+                ],
                 actions: actions,
               );
             },
@@ -1164,100 +1228,76 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
 }
 
-/// A seat of the waiting room: the player (avatar, online dot, name, host /
-/// you, team) or an empty place. [compact] (four seats) is lower, so that the
-/// whole column fits.
+/// A seat's avatar with a dot (online or away), or an hourglass while the
+/// seat is free.
+class _SeatAvatar extends StatelessWidget {
+  const _SeatAvatar({required this.seat, required this.size});
+
+  final RoomSeat seat;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    if (seat.uid == null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white24, width: 1.5)),
+        child: Icon(Icons.hourglass_empty_rounded, color: PastraColors.muted, size: size * 0.47),
+      );
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        PlayerAvatar(
+          name: seat.name,
+          size: size,
+          pic: AvatarPic.byName(seat.pic),
+          frame: avatarFrameByName(seat.frame),
+        ),
+        Positioned(
+          right: -1,
+          bottom: -1,
+          child: Container(
+            width: 13,
+            height: 13,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: seat.online ? PastraColors.teal : PastraColors.coral,
+              border: Border.all(color: PastraColors.nightMid, width: 2.5),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A seat of a 1v1 waiting room: the player (avatar, online dot, name, host /
+/// you) or an empty place.
 class RoomSeatRow extends StatelessWidget {
-  const RoomSeatRow({
-    super.key,
-    required this.info,
-    required this.index,
-    this.mine = false,
-    this.compact = false,
-    this.onTap,
-    this.onSit,
-    this.picked = false,
-  });
+  const RoomSeatRow({super.key, required this.info, required this.index, this.mine = false});
 
   final RoomInfo info;
   final int index;
   final bool mine;
-  final bool compact;
-
-  /// The host arranges the seats: a tap picks a player, a second tap their
-  /// new seat.
-  final VoidCallback? onTap;
-
-  /// A free seat the local player may take ("Sit here").
-  final VoidCallback? onSit;
-
-  /// The host picked this player to move.
-  final bool picked;
 
   @override
   Widget build(BuildContext context) {
     final t = OnlineStrings(SettingsScope.of(context).language);
-    final i = index;
-    final avatar = compact ? 34.0 : 40.0;
-    final seat = info.seats.length > i ? info.seats[i] : const RoomSeat();
-    final label = seat.uid != null ? seat.name : t.waiting;
-    final tags = <String>[
-      if (i == 0) t.host,
-      if (mine) t.you,
-    ];
+    final seat = info.seats.length > index ? info.seats[index] : const RoomSeat();
     final taken = seat.uid != null;
-    final sit = onSit;
-    final row = Container(
-      margin: EdgeInsets.only(bottom: compact ? 6 : 8),
-      padding: EdgeInsets.fromLTRB(8, compact ? 5 : 8, 14, compact ? 5 : 8),
-      decoration: picked
-          ? BoxDecoration(
-              color: PastraColors.gold.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: PastraColors.gold, width: 2),
-            )
-          : glassDecoration(radius: 14, selected: mine),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+      decoration: glassDecoration(radius: 14, selected: mine),
       child: Row(
         children: <Widget>[
-          if (taken)
-            Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                PlayerAvatar(
-                  name: label,
-                  size: avatar,
-                  pic: AvatarPic.byName(seat.pic),
-                  frame: avatarFrameByName(seat.frame),
-                ),
-                Positioned(
-                  right: -1,
-                  bottom: -1,
-                  child: Container(
-                    width: 13,
-                    height: 13,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: seat.online ? PastraColors.teal : PastraColors.coral,
-                      border: Border.all(color: PastraColors.nightMid, width: 2.5),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          else
-            Container(
-              width: avatar,
-              height: avatar,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white24, width: 1.5),
-              ),
-              child: const Icon(Icons.hourglass_empty_rounded, color: PastraColors.muted, size: 18),
-            ),
+          _SeatAvatar(seat: seat, size: 40),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              label,
+              taken ? seat.name : t.waiting,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -1267,27 +1307,7 @@ class RoomSeatRow extends StatelessWidget {
               ),
             ),
           ),
-          if (picked) _SeatTag(text: t.movePicked, color: PastraColors.gold),
-          if (sit != null && !taken)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 6),
-              child: Material(
-                color: PastraColors.gold,
-                shape: const StadiumBorder(),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: sit,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    child: Text(
-                      t.sitHere,
-                      style: const TextStyle(color: Color(0xFF1A1305), fontSize: 13, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          for (final tag in tags)
+          for (final tag in <String>[if (index == 0) t.host, if (mine) t.you])
             Container(
               margin: const EdgeInsetsDirectional.only(start: 6),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1295,34 +1315,153 @@ class RoomSeatRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: PastraColors.gold.withValues(alpha: 0.5)),
               ),
-              child: Text(tag, style: const TextStyle(color: PastraColors.goldLight, fontSize: 11, fontWeight: FontWeight.w600)),
+              child: Text(tag, style: const TextStyle(color: PastraColors.goldLight, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
-          if (info.players == 4) ...<Widget>[
-            const SizedBox(width: 8),
-            Text(t.team(i % 2 + 1), style: const TextStyle(color: PastraColors.muted, fontSize: 12)),
-          ],
         ],
       ),
     );
-    final tap = onTap;
-    return tap == null ? row : GestureDetector(behavior: HitTestBehavior.opaque, onTap: tap, child: row);
   }
 }
 
-/// A small outlined word on a seat row.
-class _SeatTag extends StatelessWidget {
-  const _SeatTag({required this.text, required this.color});
+/// The table of a 2v2 waiting room with everybody round it, on the side where
+/// they will sit in the game: the host at the lower edge, their partner
+/// across, the other team (teal) at the sides.
+class RoomSeatMap extends StatelessWidget {
+  const RoomSeatMap({super.key, required this.info, required this.mySeat, this.picked, this.onTap, this.onSit});
 
-  final String text;
-  final Color color;
+  final RoomInfo info;
+  final int mySeat;
+
+  /// The host picked the player on this seat to move.
+  final int? picked;
+
+  /// The host arranges the seats: a tap picks a player, a second tap their
+  /// new seat (the host stays on theirs).
+  final ValueChanged<int>? onTap;
+
+  /// The local player may take a free seat ("Sit here").
+  final ValueChanged<int>? onSit;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsetsDirectional.only(start: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: color)),
-      child: Text(text, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800)),
+    // A phone held sideways has less height.
+    final low = MediaQuery.sizeOf(context).height < 500;
+    final height = low ? 178.0 : 236.0;
+    final chip = low ? 44.0 : 54.0;
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          // The side seats leave the middle of the cloth free; the long ones
+          // above and below have room for "host · you".
+          final side = min(w * 0.38, 180.0);
+          final long = min(w * 0.52, 240.0);
+          Rect place(int seat) => switch (TableLayout.sideOf(seat, 4)) {
+                SeatSide.bottom => Rect.fromLTWH((w - long) / 2, height - chip, long, chip),
+                SeatSide.top => Rect.fromLTWH((w - long) / 2, 0, long, chip),
+                SeatSide.right => Rect.fromLTWH(w - side, (height - chip) / 2, side, chip),
+                SeatSide.left => Rect.fromLTWH(0, (height - chip) / 2, side, chip),
+              };
+          final cloth = Rect.fromLTRB(side * 0.55, chip * 0.5, w - side * 0.55, height - chip * 0.5);
+          return Stack(
+            children: <Widget>[
+              Positioned.fromRect(rect: cloth, child: _OvalTable(size: cloth.size)),
+              for (var i = 0; i < 4; i++)
+                Positioned.fromRect(rect: place(i), child: KeyedSubtree(key: ValueKey<String>('seat-$i'), child: _seat(context, i, chip))),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _seat(BuildContext context, int i, double height) {
+    final t = OnlineStrings(SettingsScope.of(context).language);
+    final seat = info.seats.length > i ? info.seats[i] : const RoomSeat();
+    final taken = seat.uid != null;
+    final mine = i == mySeat;
+    final first = i.isEven;
+    final sit = i > 0 && !mine && !taken && onSit != null;
+    final moving = picked == i;
+    final VoidCallback? tap = sit
+        ? () => onSit!(i)
+        : (onTap != null && i > 0 && (picked != null || taken) ? () => onTap!(i) : null);
+    final team = first ? PastraColors.gold : PastraColors.teal;
+    final radius = BorderRadius.circular(height / 2);
+    return DecoratedBox(
+      // (Opaque: the cloth lies under it.)
+      decoration: BoxDecoration(
+        color: sit
+            ? PastraColors.gold
+            : (mine || moving ? Color.lerp(PastraColors.raised, PastraColors.gold, 0.16) : PastraColors.raised),
+        borderRadius: radius,
+        border: Border.all(
+          color: mine || moving ? PastraColors.gold : team.withValues(alpha: 0.5),
+          width: moving ? 2.5 : 1.5,
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: tap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 2, 9, 2),
+            child: Row(
+              children: <Widget>[
+                if (sit)
+                  SizedBox.square(
+                    dimension: height - 14,
+                    child: const Icon(Icons.event_seat_rounded, color: PastraColors.goldInk, size: 20),
+                  )
+                else
+                  _SeatAvatar(seat: seat, size: height - 14),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // (A long name gets a little smaller instead of being cut.)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          sit ? t.sitHere : (taken ? seat.name : t.freeSeat),
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: sit
+                                ? PastraColors.goldInk
+                                : (taken ? (mine ? PastraColors.goldLight : PastraColors.text) : PastraColors.muted),
+                            fontSize: 14.5,
+                            height: 1.15,
+                            fontWeight: taken || sit ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          moving
+                              ? t.movePicked
+                              : <String>[t.team(first ? 1 : 2), if (i == 0) t.host, if (mine) t.you].join(' · '),
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: sit ? PastraColors.goldInk : team,
+                            fontSize: 12,
+                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1332,6 +1471,8 @@ class _SeatTag extends StatelessWidget {
 /// right, two equal columns; the right one always fits (it is scaled down a
 /// little on a low window rather than scrolled), so the start button is
 /// always there. On a narrow screen everything in one scrolling column.
+/// [seats] are the rows under the table; none when the [table] shows who sits
+/// where itself (2v2).
 class LobbyLayout extends StatelessWidget {
   const LobbyLayout({super.key, required this.codeCard, required this.table, required this.seats, required this.actions});
 
@@ -1342,15 +1483,17 @@ class LobbyLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final four = seats.length == 4;
+    final around = seats.isEmpty;
     return LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth >= 640) {
+          // A phone held sideways: closer together, and a smaller drawing.
+          final low = box.maxHeight < 420;
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1000, maxHeight: 520),
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: low ? 8 : 16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -1359,7 +1502,7 @@ class LobbyLayout extends StatelessWidget {
                     Expanded(
                       child: SectionPanel(
                         expand: true,
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        padding: EdgeInsets.fromLTRB(14, low ? 8 : 12, 14, low ? 8 : 12),
                         child: LayoutBuilder(
                           builder: (context, inner) => Center(
                             child: FittedBox(
@@ -1370,8 +1513,8 @@ class LobbyLayout extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: <Widget>[
-                                    table,
-                                    SizedBox(height: four ? 8 : 14),
+                                    if (low && !around) SizedBox(height: 80, child: FittedBox(child: table)) else table,
+                                    SizedBox(height: low || around ? 8 : 14),
                                     ...seats,
                                     const SizedBox(height: 4),
                                     ...actions,
@@ -1476,7 +1619,10 @@ class SeatArrangeControls extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Transform.scale(scale: 0.8, child: Switch(value: seatChoice, onChanged: onSeatChoice)),
+            SizedBox(
+              height: 36,
+              child: Transform.scale(scale: 0.8, child: Switch(value: seatChoice, onChanged: onSeatChoice)),
+            ),
             Flexible(
               child: Text(
                 t.seatChoice,
@@ -1515,30 +1661,41 @@ class _WaitHero extends StatelessWidget {
   }
 }
 
-/// The little table of the waiting room seen from above: a gold dot on
-/// every taken seat.
-class RoomTable extends StatelessWidget {
-  const RoomTable({super.key, required this.info, this.small = false});
+/// The oval table seen from above: emerald cloth, wood and a gold edge.
+class _OvalTable extends StatelessWidget {
+  const _OvalTable({required this.size});
 
-  final RoomInfo info;
-
-  /// A smaller drawing (four seats leave less room).
-  final bool small;
+  final Size size;
 
   @override
   Widget build(BuildContext context) {
-    final drawing = _drawing();
-    if (!small) return drawing;
-    return Center(child: SizedBox(height: 86, child: FittedBox(child: drawing)));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.elliptical(size.width / 2, size.height / 2)),
+        gradient: const RadialGradient(
+          colors: <Color>[PastraColors.emeraldLight, PastraColors.emerald, PastraColors.emeraldDark],
+          stops: <double>[0.0, 0.6, 1.0],
+        ),
+        border: Border.all(color: PastraColors.wood, width: 5),
+        boxShadow: <BoxShadow>[BoxShadow(color: PastraColors.gold.withValues(alpha: 0.9), spreadRadius: 1.5)],
+      ),
+      child: SizedBox.fromSize(size: size),
+    );
   }
+}
 
-  Widget _drawing() {
+/// The table of a 1v1 waiting room seen from above, a dot per seat (gold =
+/// taken).
+class RoomTable extends StatelessWidget {
+  const RoomTable({super.key, required this.info});
+
+  final RoomInfo info;
+
+  @override
+  Widget build(BuildContext context) {
     const w = 170.0;
     const h = 84.0;
-    final four = info.players == 4;
-    final spots = four
-        ? const <Offset>[Offset(w / 2, h), Offset(w, h / 2), Offset(w / 2, 0), Offset(0, h / 2)]
-        : const <Offset>[Offset(w / 2, h), Offset(w / 2, 0)];
+    const spots = <Offset>[Offset(w / 2, h), Offset(w / 2, 0)];
     bool taken(int i) => info.seats.length > i && info.seats[i].uid != null;
     return Center(
       child: SizedBox(
@@ -1546,23 +1703,7 @@ class RoomTable extends StatelessWidget {
         height: h + 28,
         child: Stack(
           children: <Widget>[
-            Positioned(
-              left: 14,
-              top: 14,
-              width: w,
-              height: h,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.all(Radius.elliptical(w / 2, h / 2)),
-                  gradient: const RadialGradient(
-                    colors: <Color>[PastraColors.emeraldLight, PastraColors.emerald, PastraColors.emeraldDark],
-                    stops: <double>[0.0, 0.6, 1.0],
-                  ),
-                  border: Border.all(color: PastraColors.wood, width: 5),
-                  boxShadow: <BoxShadow>[BoxShadow(color: PastraColors.gold.withValues(alpha: 0.9), spreadRadius: 1.5)],
-                ),
-              ),
-            ),
+            const Positioned(left: 14, top: 14, child: _OvalTable(size: Size(w, h))),
             for (var i = 0; i < spots.length; i++)
               Positioned(
                 left: spots[i].dx + 14 - 12,
@@ -1584,7 +1725,6 @@ class RoomTable extends StatelessWidget {
     );
   }
 }
-
 
 /// One salon: its name and entry fee; locked below its level.
 class _SalonChip extends StatelessWidget {

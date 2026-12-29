@@ -68,6 +68,8 @@ class RulesScreen extends StatelessWidget {
         ),
       ],
     );
+    // A phone held sideways: a little closer together, to fit without scrolling.
+    final low = MediaQuery.sizeOf(context).height < 430;
     return Scaffold(
       appBar: GameAppBar(
         icon: Icons.menu_book_rounded,
@@ -96,13 +98,17 @@ class RulesScreen extends StatelessWidget {
                   label: sections[i][0],
                   builder: (_) => TabBody(
                     children: <Widget>[
-                      if (i == 0) SectionPanel(child: Center(child: points)),
+                      if (i == 0)
+                        SectionPanel(
+                          padding: low ? const EdgeInsets.symmetric(horizontal: 16, vertical: 7) : const EdgeInsets.all(16),
+                          child: Center(child: points),
+                        ),
                       SectionPanel(
                         title: sections[i][0],
                         icon: _icons[i % _icons.length],
                         child: Text(
                           sections[i][1],
-                          style: const TextStyle(color: PastraColors.text, fontSize: 15, height: 1.55),
+                          style: TextStyle(color: PastraColors.text, fontSize: 15, height: low ? 1.45 : 1.55),
                         ),
                       ),
                     ],

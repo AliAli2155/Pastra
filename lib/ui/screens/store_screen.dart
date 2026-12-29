@@ -515,7 +515,7 @@ class _ItemTile extends StatelessWidget {
               maxLines: 1,
               style: TextStyle(
                 color: rarityColor(item.rarity),
-                fontSize: 10,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.2,
               ),
@@ -1396,7 +1396,7 @@ class _OfferTile extends StatelessWidget {
                           style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
                         ),
                       )
-                    : (top ?? const SizedBox.shrink()),
+                    : FittedBox(fit: BoxFit.scaleDown, child: top),
               ),
             ),
             if (arrow) const Icon(Icons.arrow_downward_rounded, size: 16, color: PastraColors.text2),

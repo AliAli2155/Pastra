@@ -2,26 +2,32 @@ import 'package:flutter/material.dart';
 
 import '../../game/app_settings.dart';
 import '../../l10n/social_strings.dart';
-import '../../online/room_social.dart';
 import '../theme.dart';
 
 /// Picks a ready-made message or an emoji and sends it to the table (no
 /// free text: nothing rude can be written).
-Future<void> showQuickChat(BuildContext context, RoomSocial social) {
+Future<void> showQuickChat(BuildContext context, void Function(String message) onSend) {
   final t = SocialStrings(SettingsScope.read(context).language);
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: const Color(0xF2181B20),
+    // As high as it needs to be (otherwise at most 9/16 of the screen, which
+    // cut the emojis off on a phone held sideways).
+    isScrollControlled: true,
+    backgroundColor: const Color(0xFF181B20),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (ctx) {
       void send(String message) {
-        social.send(message);
+        onSend(message);
         Navigator.of(ctx).pop();
       }
 
+      // The sheet is in the middle, away from the notch.
+      final low = MediaQuery.sizeOf(ctx).height < 430;
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        left: false,
+        right: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, low ? 6 : 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -34,7 +40,8 @@ Future<void> showQuickChat(BuildContext context, RoomSocial social) {
                 children: <Widget>[
                   for (final id in SocialStrings.messages)
                     ActionChip(
-                      label: Text(t.chat('m:$id'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      materialTapTargetSize: low ? MaterialTapTargetSize.shrinkWrap : null,
+                      label: Text(t.chat('m:$id')),
                       onPressed: () => send('m:$id'),
                     ),
                 ],

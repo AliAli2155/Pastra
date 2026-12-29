@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../fx/fx.dart';
@@ -201,13 +203,8 @@ class GoldButton extends StatelessWidget {
         onTap: onPressed,
         radius: r,
         autofocus: autofocus,
-        decoration: BoxDecoration(
-          gradient: goldGradient,
-          borderRadius: r,
-          boxShadow: <BoxShadow>[
-            BoxShadow(color: PastraColors.goldBottom.withValues(alpha: 0.28), blurRadius: 22, offset: const Offset(0, 8)),
-          ],
-        ),
+        // (No shadow: it is cut off at the edge and only darkens the corners.)
+        decoration: BoxDecoration(gradient: goldGradient, borderRadius: r),
         child: Padding(
           padding: padding,
           // As wide as the label unless the parent sets the width.
@@ -527,6 +524,26 @@ class LobbyTile extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) {
             final big = box.maxHeight.isFinite && box.maxHeight > 110;
+            // A low one has the icon next to the label.
+            if (box.maxHeight < 56) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    children: <Widget>[
+                      Icon(icon, color: PastraColors.gold, size: 19),
+                      const SizedBox(width: 7),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        style: const TextStyle(color: PastraColors.text, fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -680,17 +697,20 @@ class _SideTabsState extends State<SideTabs> {
           // On a low screen (a phone held sideways) the rows get closer and
           // a little lower, so that every section fits without scrolling.
           final n = widget.tabs.length;
-          final roomy = 32 + n * 48.0 + (n - 1) * 8 <= box.maxHeight;
+          // The home bar of a phone lies over the lower edge.
+          final bar = MediaQuery.paddingOf(context).bottom;
+          final height = box.maxHeight - bar;
+          final roomy = 32 + n * 48.0 + (n - 1) * 8 <= height;
           final pad = roomy ? 16.0 : 8.0;
           final gap = roomy ? 8.0 : 4.0;
-          final rowHeight = roomy ? 48.0 : ((box.maxHeight - 2 * pad + gap) / n - gap).clamp(34.0, 48.0).toDouble();
+          final rowHeight = roomy ? 48.0 : ((height - 2 * pad + gap) / n - gap).clamp(34.0, 48.0).toDouble();
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               SizedBox(
                 width: box.maxWidth >= 1000 ? 248 : 206,
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(16, pad, 8, pad),
+                  padding: EdgeInsets.fromLTRB(16, pad, 8, pad + bar),
                   children: <Widget>[
                     for (var i = 0; i < n; i++)
                       Padding(
@@ -771,14 +791,16 @@ class _RailItem extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Pressable(
+      // The height with the border round it (inside it every row got 2 higher).
+      child: SizedBox(
+        height: height,
+        child: Pressable(
         onTap: onTap,
         radius: BorderRadius.circular(12),
         decoration: selected
             ? glassDecoration(radius: 12, selected: true)
             : BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.transparent)),
-        child: SizedBox(
-          height: height,
+        child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -802,6 +824,7 @@ class _RailItem extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -861,25 +884,33 @@ class TabBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = TabScope.wideOf(context);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(16, wide ? 16 : 8, 16, 28),
-      children: <Widget>[
-        Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (var i = 0; i < children.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(height: 14),
-                  children[i],
-                ],
-              ],
+    final bar = MediaQuery.paddingOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // A phone held sideways: closer together, so that a short section
+        // fits without scrolling.
+        final low = box.maxHeight < 420;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(16, wide && !low ? 16 : 8, 16, low ? max(8, bar) : 28),
+          children: <Widget>[
+            Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (var i = 0; i < children.length; i++) ...<Widget>[
+                      if (i > 0) SizedBox(height: low ? 6 : 14),
+                      children[i],
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
