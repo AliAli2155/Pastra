@@ -16,6 +16,7 @@ import '../../online/lobby.dart';
 import '../../online/online_service.dart';
 import '../../online/room_session.dart';
 import '../../online/social_service.dart';
+import '../leave_screen.dart';
 import '../premium/premium.dart';
 import '../table_layout.dart';
 import '../theme.dart';
@@ -1057,19 +1058,17 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
   void _guestGameReady() {
     final c = widget.guest?.controller.value;
-    if (c == null || _handedOver || !mounted) return;
+    if (c == null || _handedOver || !mounted || isLeaving(context)) return;
     _handedOver = true;
     _rememberPlayers();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => GameScreen(controller: c)),
-    );
+    unawaited(replaceScreen(context, MaterialPageRoute<void>(builder: (_) => GameScreen(controller: c))));
   }
 
   void _guestClosed() {
-    if (_handedOver || !mounted || widget.guest?.closed.value != true) return;
+    if (_handedOver || !mounted || isLeaving(context) || widget.guest?.closed.value != true) return;
     final t = OnlineStrings(SettingsScope.read(context).language);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.hostLeft)));
-    Navigator.of(context).pop();
+    leaveScreen(context);
   }
 
   Future<void> _start() async {
@@ -1078,12 +1077,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
     setState(() => _starting = true);
     try {
       final c = await host.start();
-      if (!mounted) return;
+      if (!mounted || isLeaving(context)) return;
       _handedOver = true;
       _rememberPlayers();
-      await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => GameScreen(controller: c)),
-      );
+      await replaceScreen(context, MaterialPageRoute<void>(builder: (_) => GameScreen(controller: c)));
     } catch (_) {
       if (mounted) setState(() => _starting = false);
     }

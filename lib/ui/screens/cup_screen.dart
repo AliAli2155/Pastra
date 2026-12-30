@@ -19,6 +19,7 @@ import '../../online/cup_service.dart';
 import '../../online/leaderboard.dart';
 import '../../online/online_service.dart';
 import '../../online/room_session.dart';
+import '../leave_screen.dart';
 import '../premium/premium.dart';
 import '../theme.dart';
 import '../widgets/game_header.dart';
@@ -504,7 +505,7 @@ class _CupScreenState extends State<CupScreen> {
 
   Future<void> _leaveFriends() async {
     await _run(() => CupService.unregister(_currentKey));
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) leaveScreen(context);
   }
 
   // ---- UI
