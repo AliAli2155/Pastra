@@ -391,6 +391,21 @@ class PastraEngine {
     return MovePreview(card, captured, pts);
   }
 
+  /// Whether the current player may play [card] of their hand. One thing is
+  /// forbidden: a jack to an empty table without a second jack in the hand.
+  /// (The last card of a hand always goes, there is no other one.)
+  static bool mayPlay(GameState s, int card) {
+    if (s.table.isNotEmpty || !Cards.isJack(card)) return true;
+    final hand = s.hands[s.current];
+    return hand.length == 1 || hand.where(Cards.isJack).length > 1;
+  }
+
+  /// The cards the current player may play: never none while they hold any.
+  static List<int> playable(GameState s) => <int>[
+        for (final c in s.hands[s.current])
+          if (mayPlay(s, c)) c,
+      ];
+
   /// Plays [card] for the current player. Does not deal or finish the round:
   /// call [needsDeal] / [roundCardsExhausted] afterwards (or [advanceAuto]).
   static MovePreview applyMove(GameState s, int card) {
@@ -401,6 +416,9 @@ class PastraEngine {
     final hand = s.hands[p];
     if (!hand.contains(card)) {
       throw ArgumentError('Card $card is not in the hand of seat $p');
+    }
+    if (!mayPlay(s, card)) {
+      throw ArgumentError('A single jack may not go to an empty table (seat $p)');
     }
     final pv = preview(s, card);
     hand.remove(card);

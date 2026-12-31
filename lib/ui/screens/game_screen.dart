@@ -1132,6 +1132,8 @@ class _GameScreenState extends State<GameScreen> {
             simple: p.simple,
             highlighted: p.highlighted || (card == c.hintCard && p.interactive),
             selected: p.selected,
+            // Not now: a single jack while the table is empty.
+            dimmed: canDrag && !c.mayPlay(card),
           ),
         ),
       ),
@@ -1427,6 +1429,8 @@ class _GameScreenState extends State<GameScreen> {
         main = s.yourTurn;
         gold = true;
         sub = state.deck.isEmpty ? '${s.lastDeal} · ${s.dragHint}' : s.dragHint;
+      } else if (!c.mayPlay(pv.card)) {
+        main = s.singleJack;
       } else {
         final pile = state.rules.isPile;
         if (pv.isPastra) {

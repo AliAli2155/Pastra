@@ -66,7 +66,7 @@ void main() {
         // Every other turn I play at once; otherwise the time runs out and
         // a card is played for me.
         if (c.isHumanTurn && c.state.hands[0].isNotEmpty && step.isEven && myMoves++ % 3 != 0) {
-          c.playCard(c.state.hands[0].first);
+          c.playCard(PastraEngine.playable(c.state).first);
         }
       }
       expect(c.state.phase, GamePhase.gameOver);

@@ -62,7 +62,7 @@ void main() {
       for (var t = 0; t < end; t += 100) {
         await tester.pump(const Duration(milliseconds: 100));
         if (c.state.phase != GamePhase.playing) continue;
-        if (c.isHumanTurn && c.state.hands[0].isNotEmpty) c.playCard(c.state.hands[0].first);
+        if (c.isHumanTurn && c.state.hands[0].isNotEmpty) c.playCard(PastraEngine.playable(c.state).first);
         final n = c.state.hands[1].length;
         if (lastHand >= 0 && n < lastHand) theirMoves++;
         lastHand = n;

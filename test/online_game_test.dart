@@ -413,7 +413,7 @@ void main() {
     final guest = room.guests[1]!;
     // The move goes nowhere (the connection drops right then).
     room.offline.add(1);
-    guest.playCard(guest.state.hands[0].first);
+    guest.playCard(PastraEngine.playable(guest.state).first);
     expect(guest.isHumanTurn, isFalse);
     expect(guest.pending, isNotNull, reason: 'the card shows on the table at once');
     await tester.pump(const Duration(milliseconds: 200));

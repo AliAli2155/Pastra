@@ -54,7 +54,7 @@ medium one in 64 % / 60 % of the games and the easy one in 98 % / 99 %. A game t
      it (an 8 takes 8, 5+3 and 6+A+A at once). If it can capture, it must, and it takes as many cards as
      possible.
    - **Queen, king:** take only their own rank and are never added up.
-   - **Jack:** takes the whole table. On an empty table it stays there.
+   - **Jack:** takes the whole table. On an empty table it stays there (see below for when it may go).
    - A card that takes nothing stays open on the table.
 4. **Pastra:** clearing the table with any card except a jack is worth **10 points**. A jack on a lone
    jack gives 10 by default (0 / 10 / 20 can be set).
@@ -64,6 +64,9 @@ medium one in 64 % / 60 % of the games and the easy one in 98 % / 99 %. A game t
    the pastras.
 7. The first side to reach 101 wins (another target can be set). If both pass it in the same round and
    are level, another round is played. The deal moves on every round.
+
+In both games a jack may go to an empty table only with a second jack in the hand, or as the last card
+of the hand. (The local rule as Ali plays it, since 31 December 2026.)
 
 In both games these can be changed: target score, 4 or 6 cards per deal, whether a jack that sweeps
 scores a pastra, the points for a jack on a jack, and whether the last card can make a pastra.

@@ -53,7 +53,7 @@
     <p>The player after the dealer starts. On your turn you play one card onto the pile:</p>
     <ul>
       <li><b>Same rank as the top card</b> (a seven on a seven, a queen on a queen): you take the whole pile.</li>
-      <li><b>A jack:</b> you take the whole pile, whatever is on top.</li>
+      <li><b>A jack:</b> you take the whole pile, whatever is on top. If the middle is empty, you may play a jack only when you hold another one, or when it is your last card.</li>
       <li><b>Any other card</b> stays on the pile and becomes the new top card.</li>
     </ul>
     <p>Example: six cards lie on the pile and <b class="card red">7♥︎</b> is on top. You play <b class="card">7♠︎</b> and take all seven cards, your own included. The next player has to open a new pile.</p>
@@ -85,7 +85,7 @@
       <li>Everybody gets <span data-rule="sums.deal">4</span> cards and four cards are opened on the table. A jack among them goes back into the deck and is replaced. Four cards of the same rank in one hand void the first deal here too.</li>
       <li><b>Ace to ten:</b> the card takes every card of the same value and every group that adds up to it. An ace counts as 1. With <b class="card">8♣︎</b> you can take <b class="card red">8♥︎</b>, <b class="card red">5♦︎</b> with <b class="card">3♠︎</b>, and <b class="card">6♣︎</b> with <b class="card red">A♥︎</b> and <b class="card red">A♦︎</b>, all in one move.</li>
       <li><b>Queens and kings</b> take only queens and kings. They are never part of a sum.</li>
-      <li><b>A jack</b> takes everything on the table.</li>
+      <li><b>A jack</b> takes everything on the table. On an empty table you may play one only when you hold another, or when it is your last card.</li>
       <li>A card that can take something always does, and it takes as many cards as possible. A card that takes nothing stays open on the table.</li>
     </ul>
     <p>Clearing the whole table with any card except a jack is a pastra: <span data-rule="sums.pastra">10</span> points. A jack that takes a lone jack also scores <span data-rule="sums.jackOnJack">10</span>. Cards left at the end of the round go to the side that captured last.</p>

@@ -59,6 +59,8 @@ The game played in Cyprus.
 | Most cards (nobody on a 26–26 tie) | 3 |
 
 - That is 16 points a round, plus the pastras.
+- **Jacks on an empty table:** a jack may be played there only with another jack in the hand, or as
+  the last card of the hand.
 - What is left on the table at the end of a round goes to the side that captured last.
 - **Four of a kind** in one hand voids the deal only in the first deal of a round: the cards are
   shown and the same dealer deals again. In the later deals the game simply goes on.

@@ -106,6 +106,7 @@ class Strings {
   String takes(int n) => n == 1 ? _s('takes1') : _s('takesN', <String, Object>{'n': n});
   String get staysOnTable => _s('staysOnTable');
   String get goesOnPile => _s('goesOnPile');
+  String get singleJack => _s('singleJack');
   String get takesPile => _s('takesPile');
   String get jackTakesPile => _s('jackTakesPile');
   String get jackSweeps => _s('jackSweeps');

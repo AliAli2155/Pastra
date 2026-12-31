@@ -24,6 +24,7 @@ class PlayingCardView extends StatelessWidget {
     required this.faceUp,
     this.highlighted = false,
     this.selected = false,
+    this.dimmed = false,
     this.covered = false,
     this.simple = false,
     this.backStyle,
@@ -51,6 +52,9 @@ class PlayingCardView extends StatelessWidget {
 
   /// White glow: the human's selected card.
   final bool selected;
+
+  /// Under a shade: it may not be played now.
+  final bool dimmed;
 
   /// When [faceUp] changes: how long the card waits before it turns over
   /// (a dealt card turns on its way, not while it still lies on the deck).
@@ -81,7 +85,14 @@ class PlayingCardView extends StatelessWidget {
           child: CardArt.picture(CardArt.back(backStyle ?? Look.back, simple: simple)),
         );
     Widget front() {
-      final face = CardArt.picture(covered ? CardArt.blank() : CardArt.face(card));
+      Widget face = CardArt.picture(covered ? CardArt.blank() : CardArt.face(card));
+      if (dimmed) {
+        face = DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(borderRadius: _radius, color: Colors.black.withValues(alpha: 0.5)),
+          child: face,
+        );
+      }
       return DecoratedBox(
         decoration: shadow,
         child: highlighted

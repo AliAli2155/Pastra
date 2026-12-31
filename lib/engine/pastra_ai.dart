@@ -67,7 +67,7 @@ class PastraAI {
 
   static int chooseCard(GameState s, AiLevel level, Random rng) {
     final seat = s.current;
-    final hand = s.hands[seat];
+    final hand = PastraEngine.playable(s);
     if (hand.length == 1) return hand.first;
     if (level.searches) {
       if (_exactEndgame(s)) return endgameChoice(s, seat);
@@ -108,7 +108,7 @@ class PastraAI {
   /// runs on the main thread, the screen keeps moving while the bot thinks.
   static Future<int> chooseCardSliced(GameState s, AiLevel level, Random rng) async {
     final seat = s.current;
-    final hand = s.hands[seat];
+    final hand = PastraEngine.playable(s);
     if (hand.length == 1 || !level.searches || _exactEndgame(s)) return chooseCard(s, level, rng);
     final mc = _MonteCarlo(s, seat);
     final clock = Stopwatch()..start();
@@ -229,7 +229,7 @@ class PastraAI {
 
   /// Fast policy used inside the Monte Carlo playouts.
   static int _greedyCard(GameState s) {
-    final hand = s.hands[s.current];
+    final hand = PastraEngine.playable(s);
     var best = hand.first;
     var bestScore = double.negativeInfinity;
     for (final c in hand) {
@@ -306,9 +306,10 @@ class PastraAI {
       ...s.hands[opp].where(s.exposed.contains),
     ];
     final team = GameState.teamOf(seat);
-    var best = root.hands[seat].first;
+    final hand = PastraEngine.playable(root);
+    var best = hand.first;
     var bestValue = double.negativeInfinity;
-    for (final c in List<int>.of(root.hands[seat])) {
+    for (final c in hand) {
       final child = root.copy();
       PastraEngine.applyMove(child, c);
       final v = _minimax(child, team, double.negativeInfinity, double.infinity);
@@ -330,7 +331,7 @@ class PastraAI {
     var a = alpha;
     var b = beta;
     var value = maximizing ? double.negativeInfinity : double.infinity;
-    for (final c in List<int>.of(s.hands[s.current])) {
+    for (final c in PastraEngine.playable(s)) {
       final child = s.copy();
       PastraEngine.applyMove(child, c);
       final v = _minimax(child, team, a, b);
@@ -351,15 +352,16 @@ class PastraAI {
 /// summed over the deals tried so far.
 class _MonteCarlo {
   _MonteCarlo(this.s, this.seat)
-      : hand = List<int>.of(s.hands[seat]),
-        team = GameState.teamOf(seat),
-        totals = List<double>.filled(s.hands[seat].length, 0);
+      : hand = PastraEngine.playable(s),
+        team = GameState.teamOf(seat);
 
   final GameState s;
   final int seat;
+
+  /// The cards to choose from (of [seat], whose turn it is).
   final List<int> hand;
   final int team;
-  final List<double> totals;
+  late final List<double> totals = List<double>.filled(hand.length, 0);
   int done = 0;
 
   /// Deals the unseen cards one way and plays every card of the hand out.

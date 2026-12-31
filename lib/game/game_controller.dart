@@ -388,6 +388,17 @@ class GameController extends ChangeNotifier {
       _state.phase == GamePhase.playing &&
       (seats[_state.current].isBot || standIns.contains(_state.current));
 
+  /// Whether the local player may play [card] now (see [PastraEngine.mayPlay]).
+  bool mayPlay(int card) => PastraEngine.mayPlay(_state, card);
+
+  /// A card that may not be played now: it stays in the hand, selected, and
+  /// the line under the table says why.
+  void _refuse(int card) {
+    selected = card;
+    if (settings.haptics) Haptics.tick();
+    _notify();
+  }
+
   MovePreview? get selectedPreview {
     final c = selected;
     if (c == null || !isHumanTurn) return null;
@@ -503,7 +514,7 @@ class GameController extends ChangeNotifier {
   void tapHandCard(int card) {
     if (!isHumanTurn || !_state.hands[humanSeat].contains(card)) return;
     if (selected == card) {
-      _play(card);
+      mayPlay(card) ? _play(card) : _refuse(card);
       return;
     }
     selected = card;
@@ -522,7 +533,7 @@ class GameController extends ChangeNotifier {
   /// Plays [card] right away (a card dragged onto the table).
   void playCard(int card) {
     if (!isHumanTurn || !_state.hands[humanSeat].contains(card)) return;
-    _play(card);
+    mayPlay(card) ? _play(card) : _refuse(card);
   }
 
   /// Remembers a clearly better play the local player missed.
@@ -541,7 +552,7 @@ class GameController extends ChangeNotifier {
     final hand = _state.hands[humanSeat];
     if (hand.isEmpty) return;
     var card = PastraAI.chooseCard(_state.copy(), AiLevel.hard, _rng);
-    if (!hand.contains(card)) card = hand.first;
+    if (!hand.contains(card)) card = PastraEngine.playable(_state).first;
     hintsUsed++;
     hintCard = card;
     selected = card;
@@ -557,7 +568,7 @@ class GameController extends ChangeNotifier {
 
   void playSelected() {
     final c = selected;
-    if (c != null && isHumanTurn) _play(c);
+    if (c != null && isHumanTurn) playCard(c);
   }
 
   // ----------------------------------------------------------------- flow
@@ -813,7 +824,7 @@ class GameController extends ChangeNotifier {
       }
       if (!isHumanTurn) return;
       final hand = _state.hands[humanSeat];
-      final pick = selected != null && hand.contains(selected)
+      final pick = selected != null && hand.contains(selected) && mayPlay(selected!)
           ? selected!
           : PastraAI.chooseCard(_state.copy(), AiLevel.medium, _rng);
       _play(pick);
@@ -843,7 +854,7 @@ class GameController extends ChangeNotifier {
     }
     if (_disposed) return;
     FreezeLog.note('bot chose in ${thinking.elapsedMilliseconds} ms');
-    if (!_state.hands[seat].contains(card)) card = _state.hands[seat].first;
+    if (!_state.hands[seat].contains(card)) card = PastraEngine.playable(_state).first;
     await _play(card);
   }
 
@@ -920,7 +931,9 @@ class GameController extends ChangeNotifier {
   void submitRemoteMove(int seat, int card) {
     if (_disposed || isGuest) return;
     if (_state.phase != GamePhase.playing || _state.current != seat) return;
-    if (!_state.hands[seat].contains(card)) return;
+    // (An app from before the rule, or a changed one, may still try a single
+    // jack: it stays in their hand, and they play another card.)
+    if (!_state.hands[seat].contains(card) || !PastraEngine.mayPlay(_state, card)) return;
     if (_awaitingRemote != seat) {
       // The move came in before we started waiting (the host is still
       // finishing the previous animation): keep it for a moment.
