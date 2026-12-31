@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pastra/app.dart';
 import 'package:pastra/engine/pastra_ai.dart';
+import 'package:pastra/engine/cards.dart';
 import 'package:pastra/engine/game_state.dart';
 import 'package:pastra/engine/pastra_engine.dart';
 import 'package:pastra/engine/rules.dart';
@@ -68,6 +69,7 @@ final List<SweepScreen> sweepScreens = <SweepScreen>[
   SweepScreen('round_ready', (_) => roundReadySheet()),
   SweepScreen('table_1v1', (c) => GameScreen(controller: c!), game: 2),
   SweepScreen('table_2v2', (c) => GameScreen(controller: c!), game: 4),
+  SweepScreen('table_rule', (c) => GameScreen(controller: c!), game: 4, setUp: _tryJack),
 ];
 
 /// The lobby as the app shows it (with its banners over it).
@@ -83,6 +85,30 @@ Future<void> _openQuickGame(WidgetTester tester) async {
   final settings = SettingsScope.read(context);
   unawaited(showNewGame(context, players: settings.players, level: settings.level));
   await tester.pumpAndSettle();
+}
+
+/// A single jack for an empty table: the rule is shown.
+Future<void> _tryJack(WidgetTester tester) async {
+  final c = tester.widget<GameScreen>(find.byType(GameScreen)).controller;
+  c.state
+    ..current = 0
+    ..piles[0].addAll(c.state.table)
+    ..table = <int>[];
+  final jacks = c.state.hands[0].where(Cards.isJack).toList();
+  final jack = jacks.isEmpty ? Cards.make(Cards.clubs, Cards.jack) : jacks.first;
+  // Changes places with a card of mine, wherever it is.
+  if (jacks.isEmpty) {
+    final mine = c.state.hands[0].first;
+    for (final list in <List<int>>[c.state.deck, ...c.state.hands.skip(1), ...c.state.piles]) {
+      final i = list.indexOf(jack);
+      if (i >= 0) list[i] = mine;
+    }
+    c.state.hands[0][0] = jack;
+  }
+  c.playCard(jack);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  expect(find.byKey(const ValueKey<String>('rule-note')), findsOneWidget);
 }
 
 /// The end of a game: the big moment, or the score sheet of the last round.

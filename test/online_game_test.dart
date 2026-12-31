@@ -16,6 +16,8 @@ import 'package:pastra/online/room_session.dart';
 import 'package:pastra/online/room_social.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/jack_table.dart';
+
 /// One player's end of the room.
 class _Link implements OnlineLink {
   _Link(this.room, this.seat);
@@ -405,6 +407,35 @@ void main() {
     expect(room.host.standIns, isEmpty, reason: 'still connected: no stand-in');
     room.dispose();
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a single jack for an empty table: only the one who tried it is told the rule', (tester) async {
+    for (final seat in <int>[0, 1]) {
+      final room = _Room(
+        players: 2,
+        people: <int>{1},
+        settings: <int, AppSettings>{0: await player(), 1: await player()},
+      );
+      room.start(jackTable(hand: <int>[seven, jack, queen], current: seat));
+      await tester.pump(const Duration(seconds: 3));
+      final guest = room.guests[1]!;
+      final (tries, other) = seat == 0 ? (room.host, guest) : (guest, room.host);
+      expect(tries.isHumanTurn, isTrue);
+      tries.playCard(jack);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tries.refused, isNotNull);
+      expect(other.refused, isNull, reason: 'nobody else learns that there is a jack');
+      expect(room.host.state.hands[seat], <int>[seven, jack, queen]);
+      expect(tries.isHumanTurn, isTrue, reason: 'still their turn, without waiting');
+      expect(tries.pending, isNull);
+      tries.playCard(seven);
+      await tester.pump(const Duration(seconds: 2));
+      expect(tries.refused, isNull);
+      expect(room.host.state.table, <int>[seven]);
+      expect(room.leaks, isEmpty);
+      room.dispose();
+      await tester.pump(const Duration(seconds: 5));
+    }
   });
 
   testWidgets('a move the host never gets can be made again', (tester) async {

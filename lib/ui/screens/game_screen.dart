@@ -629,6 +629,24 @@ class _GameScreenState extends State<GameScreen> {
                 child: IgnorePointer(child: _infoLine(s)),
               ),
               if (event != null) _pastraTitle(s, event, layout, geo),
+              // I tried a card that may not be played: the rule, for a moment,
+              // in the middle of the empty table.
+              if (c.refused != null && c.isHumanTurn)
+                Positioned.fromRect(
+                  rect: Rect.fromCenter(
+                    center: screen(layout.tableRect).center,
+                    width: area.width * 0.76,
+                    height: 40,
+                  ),
+                  child: IgnorePointer(
+                    child: Center(
+                      child: _FadingChip(
+                        key: ValueKey<String>('rule-${c.refused}'),
+                        child: _RuleNote(key: const ValueKey<String>('rule-note'), text: s.singleJack),
+                      ),
+                    ),
+                  ),
+                ),
               if (c.quadAlert != null)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -1425,7 +1443,8 @@ class _GameScreenState extends State<GameScreen> {
           : _seatName(s, leftover));
     } else if (c.isHumanTurn) {
       final pv = c.selectedPreview;
-      if (pv == null) {
+      // (While the rule is shown on the table it is not said here too.)
+      if (pv == null || c.refused != null) {
         main = s.yourTurn;
         gold = true;
         sub = state.deck.isEmpty ? '${s.lastDeal} · ${s.dragHint}' : s.dragHint;
@@ -2408,6 +2427,36 @@ class _FadingChipState extends State<_FadingChip> {
         duration: const Duration(milliseconds: 190),
         curve: Curves.easeOutBack,
         child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Why a card may not be played now: one small line.
+class _RuleNote extends StatelessWidget {
+  const _RuleNote({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 6, 14, 6),
+        decoration: plateDecoration(radius: 16, glow: true),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(Icons.info_outline_rounded, size: 18, color: PastraColors.gold),
+            const SizedBox(width: 7),
+            Text(
+              text,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13.5, color: PastraColors.text, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }

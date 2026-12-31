@@ -391,10 +391,32 @@ class GameController extends ChangeNotifier {
   /// Whether the local player may play [card] now (see [PastraEngine.mayPlay]).
   bool mayPlay(int card) => PastraEngine.mayPlay(_state, card);
 
-  /// A card that may not be played now: it stays in the hand, selected, and
-  /// the line under the table says why.
+  /// Not null for a moment after the local player tried a card that may not be
+  /// played now: the table shows them the rule (each try has its own number).
+  /// Nobody else is told, they would learn what is in the hand.
+  int? refused;
+
+  /// How long the rule is shown.
+  static const Duration refusedTime = Duration(milliseconds: 3200);
+
+  int _refusals = 0;
+  Timer? _refusedTimer;
+
+  void _clearRefused() {
+    _refusedTimer?.cancel();
+    refused = null;
+  }
+
+  /// A card that may not be played now: it stays in the hand, selected.
   void _refuse(int card) {
     selected = card;
+    refused = ++_refusals;
+    _refusedTimer?.cancel();
+    _refusedTimer = Timer(refusedTime, () {
+      if (_disposed) return;
+      refused = null;
+      _notify();
+    });
     if (settings.haptics) Haptics.tick();
     _notify();
   }
@@ -517,6 +539,7 @@ class GameController extends ChangeNotifier {
       mayPlay(card) ? _play(card) : _refuse(card);
       return;
     }
+    _clearRefused();
     selected = card;
     if (settings.haptics) Haptics.tick();
     _notify();
@@ -525,6 +548,7 @@ class GameController extends ChangeNotifier {
   /// Shows what [card] would take (used when a drag starts).
   void select(int card) {
     if (!isHumanTurn || !_state.hands[humanSeat].contains(card) || selected == card) return;
+    _clearRefused();
     selected = card;
     if (settings.haptics) Haptics.tick();
     _notify();
@@ -574,6 +598,7 @@ class GameController extends ChangeNotifier {
   // ----------------------------------------------------------------- flow
 
   Future<void> _play(int card) async {
+    _clearRefused();
     if (isGuest) {
       _guestPlay(card);
       return;
@@ -1371,6 +1396,7 @@ class GameController extends ChangeNotifier {
     _presenceTimer?.cancel();
     _autoNextTimer?.cancel();
     _sentTimer?.cancel();
+    _refusedTimer?.cancel();
     link?.close();
     super.dispose();
   }

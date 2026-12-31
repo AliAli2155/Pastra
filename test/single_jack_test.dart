@@ -20,44 +20,7 @@ import 'package:pastra/ui/screens/game_screen.dart';
 import 'package:pastra/ui/widgets/playing_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const int clubs = Cards.clubs;
-const int hearts = Cards.hearts;
-const int spades = Cards.spades;
-final int jack = Cards.make(clubs, Cards.jack);
-final int jack2 = Cards.make(hearts, Cards.jack);
-final int seven = Cards.make(spades, 7);
-final int queen = Cards.make(clubs, Cards.queen);
-
-/// Seat [current] is to play, in the middle of a round (or in its last deal,
-/// without a [deck]). Both hold as many cards; all 52 are somewhere.
-GameState position({
-  required List<int> hand,
-  List<int> table = const <int>[],
-  PastraRules rules = PastraRules.pileDefaults,
-  int current = 0,
-  bool deck = true,
-}) {
-  final s = PastraEngine.newGame(rules: rules, numPlayers: 2, seed: 7);
-  // The jacks last: they end up in a pile.
-  final others = <int>[
-    for (final jacks in <bool>[false, true])
-      for (var c = 0; c < Cards.deckSize; c++)
-        if (Cards.isJack(c) == jacks && !hand.contains(c) && !table.contains(c)) c,
-  ];
-  final n = hand.length;
-  final inDeck = deck ? 12 : 0;
-  s
-    ..current = current
-    ..table = List<int>.of(table)
-    ..exposed.clear()
-    ..deck = others.sublist(n, n + inDeck);
-  s.hands[current] = List<int>.of(hand);
-  s.hands[1 - current] = others.sublist(0, n);
-  s.piles[0]
-    ..clear()
-    ..addAll(others.sublist(n + inDeck));
-  return s;
-}
+import 'support/jack_table.dart';
 
 /// The host's side of a room, without a network.
 class _FakeLink implements OnlineLink {
@@ -95,7 +58,7 @@ void main() {
   group('the rule: a jack goes to an empty table only with another one in the hand', () {
     for (final rules in const <PastraRules>[PastraRules.pileDefaults, PastraRules.sumsDefaults]) {
       test(rules.variant.name, () {
-        final one = position(hand: <int>[seven, jack, queen], rules: rules);
+        final one = jackTable(hand: <int>[seven, jack, queen], rules: rules);
         expect(PastraEngine.mayPlay(one, jack), isFalse);
         expect(PastraEngine.playable(one), <int>[seven, queen]);
         expect(() => PastraEngine.applyMove(one, jack), throwsArgumentError);
@@ -104,18 +67,18 @@ void main() {
         expect(one.table, <int>[seven]);
 
         // Two of them: either may go.
-        final two = position(hand: <int>[seven, jack, jack2], rules: rules);
+        final two = jackTable(hand: <int>[seven, jack, jack2], rules: rules);
         expect(PastraEngine.playable(two), <int>[seven, jack, jack2]);
         PastraEngine.applyMove(two, jack2);
         expect(two.table, <int>[jack2]);
 
         // Something lies there: it takes it, as always.
-        final full = position(hand: <int>[seven, jack], table: <int>[queen], rules: rules);
+        final full = jackTable(hand: <int>[seven, jack], table: <int>[queen], rules: rules);
         expect(PastraEngine.playable(full), <int>[seven, jack]);
         expect(PastraEngine.applyMove(full, jack).captured, <int>[queen]);
 
         // The last card of the hand: there is no other one to play.
-        final last = position(hand: <int>[jack], rules: rules);
+        final last = jackTable(hand: <int>[jack], rules: rules);
         expect(PastraEngine.playable(last), <int>[jack]);
         PastraEngine.applyMove(last, jack);
         expect(last.table, <int>[jack]);
@@ -123,7 +86,7 @@ void main() {
     }
 
     test('it does not say what others hold: only the player to move is looked at', () {
-      final s = position(hand: <int>[seven, jack]);
+      final s = jackTable(hand: <int>[seven, jack]);
       s.hands[1] = <int>[jack2, queen];
       expect(PastraEngine.mayPlay(s, jack), isFalse);
     });
@@ -150,7 +113,7 @@ void main() {
         for (final deck in <bool>[true, false]) {
           for (var seed = 0; seed < 25; seed++) {
             // Bad cards beside it, so that the jack would be the cheapest.
-            final s = position(hand: <int>[Cards.tenOfDiamonds, jack, Cards.twoOfClubs], deck: deck);
+            final s = jackTable(hand: <int>[Cards.tenOfDiamonds, jack, Cards.twoOfClubs], deck: deck);
             expect(PastraAI.chooseCard(s.copy(), level, Random(seed)), isNot(jack));
             if (seed < 4) expect(await PastraAI.chooseCardSliced(s.copy(), level, Random(seed)), isNot(jack));
           }
@@ -219,7 +182,7 @@ void main() {
     }
 
     testWidgets('tapped twice or dragged: it stays in the hand', (tester) async {
-      final c = await open(tester, position(hand: <int>[seven, jack, queen]));
+      final c = await open(tester, jackTable(hand: <int>[seven, jack, queen]));
       expect(c.isHumanTurn, isTrue);
       c
         ..tapHandCard(jack)
@@ -237,8 +200,39 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('trying it shows the rule for a moment, choosing it does not', (tester) async {
+      final c = await open(tester, jackTable(hand: <int>[seven, jack, queen]), screen: true);
+      const s = Strings('en');
+      final note = find.byKey(const ValueKey<String>('rule-note'));
+      c.tapHandCard(jack);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(c.refused, isNull);
+      expect(note, findsNothing);
+      // Tapped again, or dragged onto the table.
+      for (final attempt in <void Function()>[() => c.tapHandCard(jack), () => c.playCard(jack)]) {
+        attempt();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(note, findsOneWidget);
+        expect(find.descendant(of: note, matching: find.text(s.singleJack)), findsOneWidget);
+        expect(find.text(s.singleJack), findsOneWidget, reason: 'said once, not twice');
+        await tester.pump(GameController.refusedTime);
+        await tester.pump();
+        expect(note, findsNothing, reason: 'gone by itself');
+      }
+      // Another card is chosen: no need to read on.
+      c.playCard(jack);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(note, findsOneWidget);
+      c.tapHandCard(seven);
+      await tester.pump();
+      expect(note, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 6));
+    });
+
     testWidgets('the time runs out with the jack selected: another card goes', (tester) async {
-      final c = await open(tester, position(hand: <int>[seven, jack, queen]), seconds: 10);
+      final c = await open(tester, jackTable(hand: <int>[seven, jack, queen]), seconds: 10);
       c.tapHandCard(jack);
       await tester.pump(const Duration(seconds: 10));
       await tester.pump(const Duration(milliseconds: 100));
@@ -249,7 +243,7 @@ void main() {
     });
 
     testWidgets('online: the host refuses it (an old or changed app) and takes the next card', (tester) async {
-      final c = await open(tester, position(hand: <int>[seven, jack, queen], current: 1), online: true);
+      final c = await open(tester, jackTable(hand: <int>[seven, jack, queen], current: 1), online: true);
       c.submitRemoteMove(1, jack);
       await tester.pump(const Duration(seconds: 1));
       expect(c.state.hands[1], <int>[seven, jack, queen]);
@@ -262,7 +256,7 @@ void main() {
     });
 
     testWidgets('the screen says why, and shows it before', (tester) async {
-      final c = await open(tester, position(hand: <int>[seven, jack, queen]), screen: true);
+      final c = await open(tester, jackTable(hand: <int>[seven, jack, queen]), screen: true);
       PlayingCardView view(int card) =>
           tester.widget<PlayingCardView>(find.byWidgetPredicate((w) => w is PlayingCardView && w.card == card));
       expect(view(jack).dimmed, isTrue);
