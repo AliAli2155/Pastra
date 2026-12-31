@@ -124,7 +124,10 @@ void main() {
     expect(find.text("What's your name?"), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Ali');
     await tester.tap(find.text('Save'));
-    for (var i = 0; i < 60; i++) {
+    // The deal and the opening cards. The deck is a real one: once in some
+    // hundred games somebody gets four of a kind, which is shown for a few
+    // seconds before the cards are dealt again.
+    for (var i = 0; i < 60 || (i < 200 && find.text('Your turn').evaluate().isEmpty); i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(settings.tutorialDone, isTrue);
